@@ -40,25 +40,32 @@ Para corrigir as falhas da linha de base, o fluxo foi dividido em três etapas s
 
 ```mermaid
 flowchart LR
-    A["Demanda Original"] --> B["1. Roteiro Visual"]
+    A["Demanda Original"] --> B["1. Prompt de Storytelling"]
     B --> C["2. Dicionário IBGE e Pacotes R"]
     C --> D["3. Prompt Estruturado e Código em R"]
 ```
 
-### Etapa 1: Estruturação do Roteiro
-Definiu-se o recorte editorial das peças visuais antes da codificação por meio de um prompt direcionado à divulgação científica na RMP, resultando em uma sequência comparativa sobre distribuição de renda municipal e intraurbana.
+### Etapa 1: Criação do Prompt de Storytelling e Recorte Editorial
+Antes da escrita do código em R, foi elaborado um **prompt específico para a criação do storytelling** com o objetivo de definir a narrativa visual de divulgação científica para a RMP, fundamentado nos princípios de comunicação visual com dados de **Knaflic (2015)** e no padrão *Persona* catalogado por **White et al. (2023)**:
+
+```text
+Atue como divulgador científico de dados. Com base na liberação do Censo 2022 sobre rendimento domiciliar na Região Metropolitana de Piracicaba (RMP), proponha 3 ideias diferentes de roteiro para um carrossel no Instagram focado em engajamento regional e quebra de senso comum.
+```
+
+A partir das propostas geradas, selecionou-se uma sequência comparativa sobre a distribuição de renda municipal e intraurbana por bairros na RMP para orientar a etapa de extração e visualização.
 
 ### Etapa 2: Levantamento do Dicionário Oficial e Documentação
-Antes de solicitar o código em R ao modelo, consultou-se o dicionário oficial do Censo 2022 e a documentação dos pacotes [`censobr`](https://github.com/ipeaGIT/censobr)[^8] e [`geobr`](https://github.com/ipeaGIT/geobr)[^9] para evitar nomes inventados de colunas (**alucinação**[^5]):
+Antes de solicitar o código em R ao modelo, consultou-se o dicionário oficial do Censo 2022 diretamente pela função de dicionário do pacote [`censobr`](https://github.com/ipeaGIT/censobr)[^8] e a documentação do [`geobr`](https://github.com/ipeaGIT/geobr)[^9] (**Pereira et al., 2024**), evitando nomes inventados de colunas (**alucinação**[^5]):
 
-* **Tabela de rendimentos:** `dataset = "ResponsavelRenda"` (`censobr::read_tracts()`).
+* **Função de dicionário de dados:** `censobr::data_dictionary(year = 2022, dataset = "tracts")` (utilizada para inspecionar tabelas e códigos oficiais de variáveis).
+* **Tabela de rendimentos:** `dataset = "ResponsavelRenda"` via `censobr::read_tracts()`.
 * **Variável `V06004`:** *Valor do rendimento nominal mensal médio das pessoas responsáveis pelo domicílio*.
 * **Variável `V06005`:** *Variância do rendimento nominal mensal*.
 * **Malha vetorial de bairros:** `geobr::read_neighborhood(code_muni = "SP", year = 2022)`.
 
 ### Etapa 3: Prompt Estruturado e Implementação em R
 
-Com os identificadores oficiais em mãos, o prompt foi estruturado em quatro blocos (**Papel**, **Contexto**, **Instrução** e **Formato**):
+Com os identificadores oficiais e o roteiro de storytelling definidos, o prompt de geração do código em R foi estruturado em quatro blocos (**Papel**, **Contexto**, **Instrução** e **Formato**), com base na composição de padrões (*Persona Pattern*, *Context Manager* e *Output Automator*/*Template*) proposta por **White et al. (2023)** e na anatomia de elementos de prompt (*Instrução*, *Contexto*, *Dados de Entrada* e *Indicador de Saída*) sistematizada por **Saravia (2022)**:
 
 ```text
 [Papel]: 
@@ -138,10 +145,12 @@ Mapeamento-Socioecon-mico-da-Regi-o-Metropolitana-de-Piracicaba-Censo-2022-em-R/
 ## 7. Referências
 
 1. **IBGE.** *Censo Demográfico 2022: Microdados e Agregados por Setores Censitários*. Rio de Janeiro: IBGE, 2024.
-2. **PEREIRA, Rafael H. M. et al.** *censobr: An R package to download data from the Brazilian Population Census*. IPEA, 2024.
-3. **PEREIRA, Rafael H. M. et al.** *geobr: Download Official Spatial Data Sets of Brazil*. IPEA, 2024.
-4. **WICKHAM, Hadley.** *ggplot2: Elegant Graphics for Data Analysis*. Springer-Verlag, 2016.
-5. **WHITE, Jules et al.** *A Prompt Pattern Catalog to Enhance Prompt Engineering with ChatGPT*. arXiv:2302.11382, 2023.
+2. **KNAFLIC, Cole Nussbaumer.** *Storytelling with Data: A Data Visualization Guide for Business Professionals*. Hoboken: Wiley, 2015.
+3. **PEREIRA, Rafael H. M. et al.** *censobr: An R package to download data from the Brazilian Population Census*. IPEA, 2024.
+4. **PEREIRA, Rafael H. M. et al.** *geobr: Download Official Spatial Data Sets of Brazil*. IPEA, 2024.
+5. **SARAVIA, Elvis.** *Prompt Engineering Guide*. DAIR.AI, 2022. Disponível em: [promptingguide.ai](https://www.promptingguide.ai).
+6. **WHITE, Jules et al.** *A Prompt Pattern Catalog to Enhance Prompt Engineering with ChatGPT*. arXiv:2302.11382, 2023.
+7. **WICKHAM, Hadley.** *ggplot2: Elegant Graphics for Data Analysis*. Springer-Verlag, 2016.
 
 ---
 
