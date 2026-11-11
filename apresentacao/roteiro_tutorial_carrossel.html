@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.38">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>roteiro_tutorial_carrossel</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="roteiro_tutorial_carrossel_files/libs/clipboard/clipboard.min.js"></script>
+<script src="roteiro_tutorial_carrossel_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="roteiro_tutorial_carrossel_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="roteiro_tutorial_carrossel_files/libs/quarto-html/popper.min.js"></script>
+<script src="roteiro_tutorial_carrossel_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="roteiro_tutorial_carrossel_files/libs/quarto-html/anchor.min.js"></script>
+<link href="roteiro_tutorial_carrossel_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="roteiro_tutorial_carrossel_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="roteiro_tutorial_carrossel_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="roteiro_tutorial_carrossel_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="roteiro_tutorial_carrossel_files/libs/bootstrap/bootstrap-08fa6c3edd2b0f0084a5670496170840.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="fullcontent quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+
+
+
+<!--
+================================================================================
+REGISTRO DE USO DE INTELIGÊNCIA ARTIFICIAL E ESCOPO DO DOCUMENTO
+================================================================================
+Este documento relata o experimento prático de Engenharia de Prompt aplicada à
+análise de dados reais do Censo Demográfico 2022 (IBGE), com apoio de Modelos de
+Linguagem de Larga Escala (LLMs) para estruturação e revisão textual.
+
+AUTOR: Oscar Da Silva Rodrigues
+PROJETO: Observatório Econômico da Região Metropolitana de Piracicaba (RMP)
+CURSO: Análise e Desenvolvimento de Sistemas (ADS)
+================================================================================
+-->
+<section id="experimento-engenharia-de-prompt-aplicada-à-análise-e-visualização-do-censo-2022-em-r" class="level1">
+<h1>Experimento: Engenharia de Prompt Aplicada à Análise e Visualização do Censo 2022 em R</h1>
+<blockquote class="blockquote">
+<p><strong>Projeto:</strong> Observatório Econômico da Região Metropolitana de Piracicaba (RMP)<br>
+<strong>Tema:</strong> Distribuição de Renda e Poder Aquisitivo Municipal (Censo IBGE 2022)<br>
+<strong>Autor:</strong> Oscar Da Silva Rodrigues<br>
+<strong>Notebook de Referência:</strong> <a href="../roteiro_carrossel_rmp_renda.qmd"><code>roteiro_carrossel_rmp_renda.qmd</code></a></p>
+</blockquote>
+<hr>
+<section id="contexto-e-objetivo-do-experimento" class="level2">
+<h2 class="anchored" data-anchor-id="contexto-e-objetivo-do-experimento">1. Contexto e Objetivo do Experimento</h2>
+<p>Com a divulgação dos microdados de rendimento domiciliar por setor censitário<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> e das malhas territoriais de bairros do Censo Demográfico 2022 pelo IBGE<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>, surgiu a demanda no Observatório Econômico da Região Metropolitana de Piracicaba (RMP)<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a> de processar esses dados e produzir mapas e gráficos de distribuição de renda para divulgação científica em redes sociais (Instagram e LinkedIn).</p>
+<p>Como experimento técnico vinculado à graduação em Análise e Desenvolvimento de Sistemas (ADS), este trabalho documenta o desenvolvimento do pipeline de extração, geoprocessamento e visualização em R, avaliando o uso sistemático da <strong>Engenharia de Prompt</strong><a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a> em Modelos de Linguagem de Larga Escala (LLMs)<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a> desde a especificação do roteiro até a geração e validação do código final.</p>
+<hr>
+</section>
+<section id="premissa-metodológica-especificação-de-problemas-vs.-implementação" class="level2">
+<h2 class="anchored" data-anchor-id="premissa-metodológica-especificação-de-problemas-vs.-implementação">2. Premissa Metodológica: Especificação de Problemas vs.&nbsp;Implementação</h2>
+<p>No desenvolvimento de software e análise de dados, a escrita de código (em R, Python, SQL ou Java) corresponde apenas à etapa final de implementação. A qualidade do resultado depende da definição prévia de três elementos:</p>
+<ol type="1">
+<li>A pergunta analítica exata a ser respondida;</li>
+<li>A identificação das fontes de dados e da documentação técnica oficial;</li>
+<li>A decomposição do problema em etapas menores, sequenciais e verificáveis.</li>
+</ol>
+<p>Sem essa especificação prévia, o uso de Modelos de Linguagem de Larga Escala tende a produzir código incompatível com os dados reais ou análises incorretas. Neste experimento, a Inteligência Artificial Generativa foi empregada como ferramenta auxiliar de implementação, subordinada à especificação técnica e à validação humana.</p>
+<hr>
+</section>
+<section id="funcionamento-técnico-de-modelos-de-linguagem-llms" class="level2">
+<h2 class="anchored" data-anchor-id="funcionamento-técnico-de-modelos-de-linguagem-llms">3. Funcionamento Técnico de Modelos de Linguagem (LLMs)</h2>
+<p>Modelos de Linguagem de Larga Escala (LLMs) não executam raciocínio lógico nem consultam implicitamente bases estatísticas externas: operam como <strong>modelos estatísticos de predição sequencial de tokens</strong><a href="#fn6" class="footnote-ref" id="fnref6" role="doc-noteref"><sup>6</sup></a>. Seu funcionamento pode ser resumido como:</p>
+<p><span class="math display">\[\text{Entrada (Contexto)} \;\longrightarrow\; \text{Cálculo Estatístico de Probabilidade} \;\longrightarrow\; \text{Próximo Token Mais Provável}\]</span></p>
+<p>Quando o comando de entrada carece de especificações técnicas (como nomes exatos de pacotes, tabelas e variáveis), o modelo preenche as lacunas com base em padrões estatísticos genéricos, gerando afirmações ou códigos inexistentes (<strong>alucinação</strong><a href="#fn7" class="footnote-ref" id="fnref7" role="doc-noteref"><sup>7</sup></a>).</p>
+<hr>
+</section>
+<section id="ferramentas-avaliadas-e-critério-de-validação" class="level2">
+<h2 class="anchored" data-anchor-id="ferramentas-avaliadas-e-critério-de-validação">4. Ferramentas Avaliadas e Critério de Validação</h2>
+<p>Durante o experimento, diferentes ferramentas baseadas em LLMs foram utilizadas conforme suas características operacionais:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Ferramenta</th>
+<th style="text-align: left;">Especialização Principal</th>
+<th style="text-align: left;">Aplicação no Experimento</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Claude (Anthropic)</strong></td>
+<td style="text-align: left;">Leitura de documentos extensos e geração de código estruturado.</td>
+<td style="text-align: left;">Estruturação da sequência analítica e validação lógica do pipeline.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>ChatGPT (OpenAI)</strong></td>
+<td style="text-align: left;">Geração rápida de texto e variações de estrutura.</td>
+<td style="text-align: left;">Geração de alternativas de roteiro para divulgação em carrossel.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Gemini (Google)</strong></td>
+<td style="text-align: left;">Janela de contexto extensa e consulta à web.</td>
+<td style="text-align: left;">Verificação cruzada com relatórios oficiais e metadados do IBGE.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>GitHub Copilot / Cursor</strong></td>
+<td style="text-align: left;">Preenchimento contextual integrado à IDE.</td>
+<td style="text-align: left;">Refatoração e escrita das funções em R (<code>ggplot2</code><a href="#fn8" class="footnote-ref" id="fnref8" role="doc-noteref"><sup>8</sup></a> e <code>sf</code><a href="#fn9" class="footnote-ref" id="fnref9" role="doc-noteref"><sup>9</sup></a>).</td>
+</tr>
+</tbody>
+</table>
+<section id="critério-de-controle-e-validação-humana" class="level3">
+<h3 class="anchored" data-anchor-id="critério-de-controle-e-validação-humana">Critério de Controle e Validação Humana</h3>
+<p>Todo código e texto gerado por IA foi submetido à auditoria e depuração manual. A delegação passiva de geração de código ou análise compromete a confiabilidade estatística dos resultados, uma vez que apenas a revisão humana garante a aderência aos microdados oficiais, o tratamento correto de exceções espaciais e a justificativa metodológica das decisões adotadas.</p>
+<hr>
+</section>
+</section>
+<section id="definição-operacional-de-engenharia-de-prompt" class="level2">
+<h2 class="anchored" data-anchor-id="definição-operacional-de-engenharia-de-prompt">5. Definição Operacional de Engenharia de Prompt</h2>
+<p>A <strong>Engenharia de Prompt</strong> consiste na técnica de estruturar, contextualizar e restringir as instruções fornecidas a um modelo generativo para reduzir a variabilidade probabilística da saída. Um prompt estruturado direciona o modelo a operar exclusivamente dentro do vocabulário técnico, das variáveis oficiais, do formato de saída e das restrições definidas pelo projeto.</p>
+<hr>
+</section>
+<section id="o-experimento-prático-pipeline-do-censo-2022-para-carrossel" class="level2">
+<h2 class="anchored" data-anchor-id="o-experimento-prático-pipeline-do-censo-2022-para-carrossel">6. O Experimento Prático: Pipeline do Censo 2022 para Carrossel</h2>
+<section id="escopo-definido" class="level3">
+<h3 class="anchored" data-anchor-id="escopo-definido">Escopo Definido</h3>
+<ul>
+<li><strong>Tema:</strong> Rendimento domiciliar na Região Metropolitana de Piracicaba (RMP);</li>
+<li><strong>Base de dados:</strong> Censo Demográfico 2022 (IBGE);</li>
+<li><strong>Formato de entrega:</strong> Mapas e gráficos adaptados para carrossel no Instagram e LinkedIn.</li>
+</ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../imagens/rpm.png" class="img-fluid figure-img"></p>
+<figcaption>Mapa da Região Metropolitana de Piracicaba</figcaption>
+</figure>
+</div>
+</section>
+<section id="linha-de-base-prompt-não-estruturado-prompt-ingênuo" class="level3">
+<h3 class="anchored" data-anchor-id="linha-de-base-prompt-não-estruturado-prompt-ingênuo">6.1 Linha de Base: Prompt Não Estruturado (“Prompt Ingênuo”)</h3>
+<p>Na primeira tentativa do experimento, foi submetido um comando genérico sem contexto técnico ou referência de variáveis:</p>
+<pre class="text"><code>[Prompt Ingênuo]:
+"Monte um mapa mostrando a renda dos municípios para fazer divulgação nas redes sociais."</code></pre>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../imagens/resposta_erra_caht_gpt.png" class="img-fluid figure-img"></p>
+<figcaption>Saída gerada pelo prompt não estruturado</figcaption>
+</figure>
+</div>
+<section id="falhas-observadas-na-saída-de-linha-de-base" class="level4">
+<h4 class="anchored" data-anchor-id="falhas-observadas-na-saída-de-linha-de-base">Falhas observadas na saída de linha de base:</h4>
+<ol type="1">
+<li>O modelo gerou valores numéricos fictícios (<strong>alucinação</strong>);</li>
+<li>Não utilizou os microdados oficiais do Censo 2022;</li>
+<li>Produziu visualização em biblioteca inadequada e ilegível para a proporção de tela de redes sociais;</li>
+<li>Desconsiderou a composição oficial dos 24 municípios da RMP.</li>
+</ol>
+<hr>
+</section>
+</section>
+</section>
+<section id="decomposição-do-problema-em-3-etapas" class="level2">
+<h2 class="anchored" data-anchor-id="decomposição-do-problema-em-3-etapas">7. Decomposição do Problema em 3 Etapas</h2>
+<p>Para corrigir as falhas da linha de base, o problema foi decomposto em três etapas sequenciais:</p>
+<pre class="mermaid"><code>flowchart LR
+    A["Demanda Bruta"] --&gt; B["1. Roteiro Analítico"]
+    B --&gt; C["2. Dicionário de Dados"]
+    C --&gt; D["3. Código em R e Refinamento"]</code></pre>
+<hr>
+<section id="etapa-1-definição-do-roteiro-analítico" class="level3">
+<h3 class="anchored" data-anchor-id="etapa-1-definição-do-roteiro-analítico">Etapa 1: Definição do Roteiro Analítico</h3>
+<p>Antes da implementação em R, definiu-se a estrutura informacional das peças visuais por meio do seguinte prompt:</p>
+<blockquote class="blockquote">
+<p><em>“Atue como divulgador científico de dados. Com base na liberação do Censo 2022 sobre rendimento domiciliar na Região Metropolitana de Piracicaba (RMP), proponha <strong>3 ideias diferentes de roteiro</strong> para um carrossel no Instagram focado em engajamento regional e quebra de senso comum.”</em></p>
+</blockquote>
+<p>Após avaliação técnica das três propostas geradas, selecionou-se uma sequência em 6 blocos:</p>
+<ol type="1">
+<li><strong>Bloco 1 (Capa):</strong> Apresentação da pergunta central sobre a distribuição geográfica do alto poder aquisitivo na região, contrastando a cidade-polo com os demais municípios.</li>
+<li><strong>Bloco 2 (Ranking de Proporção):</strong> Comparação percentual de domicílios de alta renda, evidenciando municípios turísticos e de menor porte populacional em posição superior aos grandes centros em termos proporcionais.</li>
+<li><strong>Bloco 3 (Comparação Temporal):</strong> Evolução dos indicadores entre 2010 e 2022.</li>
+<li><strong>Bloco 4 (Absoluto vs.&nbsp;Relativo):</strong> Contraste entre o volume absoluto de pessoas e a densidade percentual no território urbano.</li>
+<li><strong>Bloco 5 (Média vs.&nbsp;Mediana):</strong> Distinção estatística entre rendimento médio (sensível a valores extremos) e rendimento mediano.</li>
+<li><strong>Bloco 6 (Síntese Regional):</strong> Relação entre a distribuição espacial da renda, a malha viária e a dinâmica econômica da RMP.</li>
+</ol>
+<hr>
+</section>
+<section id="etapa-2-levantamento-do-dicionário-de-dados-e-documentação-oficial" class="level3">
+<h3 class="anchored" data-anchor-id="etapa-2-levantamento-do-dicionário-de-dados-e-documentação-oficial">Etapa 2: Levantamento do Dicionário de Dados e Documentação Oficial</h3>
+<p>Para impedir a alucinação de nomes de colunas e tabelas (como <code>renda_media</code> ou <code>salario_total</code>), realizou-se consulta prévia ao dicionário oficial do Censo 2022 e à documentação dos pacotes em R <a href="https://github.com/ipeaGIT/censobr"><code>censobr</code></a><a href="#fn10" class="footnote-ref" id="fnref10" role="doc-noteref"><sup>10</sup></a> e <a href="https://github.com/ipeaGIT/geobr"><code>geobr</code></a><a href="#fn11" class="footnote-ref" id="fnref11" role="doc-noteref"><sup>11</sup></a>:</p>
+<ul>
+<li><strong>Tabela oficial de rendimentos:</strong> <code>dataset = "ResponsavelRenda"</code>.</li>
+<li><strong>Variável <code>V06004</code> (Descrição Oficial IBGE):</strong> <em>Valor do rendimento nominal mensal médio das pessoas responsáveis pelo domicílio</em>.</li>
+<li><strong>Variável <code>V06005</code>:</strong> <em>Variância do rendimento nominal mensal</em>.</li>
+<li><strong>Malha vetorial oficial dos bairros:</strong> pacote <code>geobr</code>, função <code>read_neighborhood()</code>.</li>
+</ul>
+<p>A injeção desses identificadores exatos no prompt eliminou erros de referência de esquema nas gerações subsequentes.</p>
+<hr>
+</section>
+<section id="etapa-3-geração-de-código-em-r-com-prompt-estruturado-em-4-pilares" class="level3">
+<h3 class="anchored" data-anchor-id="etapa-3-geração-de-código-em-r-com-prompt-estruturado-em-4-pilares">Etapa 3: Geração de Código em R com Prompt Estruturado em 4 Pilares</h3>
+<p>Com o roteiro (Etapa 1) e os identificadores técnicos (Etapa 2) definidos, estruturou-se o prompt final em quatro componentes: * <strong>[Papel]:</strong> Especialidade técnica atribuída ao modelo; * <strong>[Contexto]:</strong> Objetivo do projeto e restrições de aplicação; * <strong>[Instrução]:</strong> Especificação modular das funções e parâmetros; * <strong>[Formato]:</strong> Estrutura de arquivo e padrão de saída esperados.</p>
+<section id="prompt-estruturado-aplicado-ao-notebook-em-r" class="level4">
+<h4 class="anchored" data-anchor-id="prompt-estruturado-aplicado-ao-notebook-em-r">Prompt Estruturado Aplicado ao Notebook em R:</h4>
+<pre class="text"><code>[Papel]: 
+Você é um cientista de dados especialista no Censo Brasileiro 2022 e na linguagem R 
+(tidyverse, ggplot2 e dados espaciais com sf).
+
+[Contexto]: 
+Estamos desenvolvendo uma série de gráficos e mapas para um carrossel do Instagram 
+do Observatório Econômico da Região Metropolitana de Piracicaba (RMP). Precisamos 
+processar os dados oficiais de rendimento médio por bairro e gerar mapas infográficos 
+limpos, modernos e com a identidade visual da Universidade de São Paulo (USP).
+
+[Instrução]: 
+Escreva duas funções modulares em R:
+1. `processar_dados_renda_censo(codigo_muni, ano)`: Deve carregar os dados de 
+   'ResponsavelRenda' via biblioteca `censobr`, filtrar pelo código do município, 
+   extrair a variável de rendimento médio 'V06004', calcular a média por bairro/localidade 
+   e ordenar decrescente.
+2. `gerar_e_salvar_mapa_bairros(codigo_muni, dados_agrupados, ano)`: Deve carregar 
+   a malha de bairros via `geobr::read_neighborhood`, destacar o Top bairros com maior 
+   renda, calcular centroides na superfície (`st_point_on_surface`), calcular limites 
+   geográficos (bounding box) e posicionar rótulos elegantes à esquerda e à direita do 
+   mapa com setas (`geom_segment(arrow = ...)`), evitando que as linhas se cruzem sobre o polígono.
+Use a paleta de cores institucional: Azul (#003366), Dourado (#FFC72C / #C59B27) e fundo suave (#EBF0F5).
+
+[Formato]: 
+Código em R pronto para Quarto Document (.qmd), documentado com comentários técnicos 
+explicando cada bloco e configurado para salvar as imagens em 300 DPI na pasta './graficos_top5/'.</code></pre>
+<hr>
+</section>
+</section>
+</section>
+<section id="intervenção-humana-e-refinamento-pós-geração" class="level2">
+<h2 class="anchored" data-anchor-id="intervenção-humana-e-refinamento-pós-geração">8. Intervenção Humana e Refinamento Pós-Geração</h2>
+<p>Embora o prompt estruturado tenha gerado a base funcional do script em segundos, o código não estava apto para publicação direta. Foram necessárias intervenções manuais em três frentes:</p>
+<ol type="1">
+<li><strong>Validação de Dados e Escopo:</strong> Conferência dos valores agregados com a realidade socioeconômica dos municípios da RMP e filtragem das localidades válidas.</li>
+<li><strong>Padronização Visual:</strong> Aplicação consistente da paleta institucional (Azul USP <code>#003366</code> e Dourado <code>#FFC72C</code>/<code>#C59B27</code>), revisão textual dos títulos e ajuste tipográfico para legibilidade em telas móveis.</li>
+<li><strong>Orquestração Técnica:</strong> Ajustes nas bibliotecas espaciais (<code>sf</code>, <code>geobr</code>), correção manual/geométrica de posicionamento de rótulos para evitar sobreposição com polígonos urbanos e calibração da exportação em 300 DPI.</li>
+</ol>
+<hr>
+</section>
+<section id="resultados-obtidos" class="level2">
+<h2 class="anchored" data-anchor-id="resultados-obtidos">9. Resultados Obtidos</h2>
+<p>A execução do pipeline no notebook <a href="../roteiro_carrossel_rmp_renda.qmd"><code>roteiro_carrossel_rmp_renda.qmd</code></a> produziu as peças gráficas finais utilizadas na apresentação e divulgação:</p>
+<section id="card-1-capa-do-carrossel" class="level3">
+<h3 class="anchored" data-anchor-id="card-1-capa-do-carrossel">Card 1: Capa do Carrossel</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../imagens/slide1_usp.png" class="img-fluid figure-img"></p>
+<figcaption>Slide 1 - Capa do Carrossel</figcaption>
+</figure>
+</div>
+</section>
+<section id="mapa-de-renda-dos-bairros-piracicaba" class="level3">
+<h3 class="anchored" data-anchor-id="mapa-de-renda-dos-bairros-piracicaba">Mapa de Renda dos Bairros (Piracicaba)</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../graficos_top5/Piracicaba_2022_top5.png" class="img-fluid figure-img"></p>
+<figcaption>Mapa Top Bairros Piracicaba</figcaption>
+</figure>
+</div>
+</section>
+<section id="card-2-ranking-de-proporção-relativa" class="level3">
+<h3 class="anchored" data-anchor-id="card-2-ranking-de-proporção-relativa">Card 2: Ranking de Proporção Relativa</h3>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../imagens/slide2_usp.png" class="img-fluid figure-img"></p>
+<figcaption>Slide 2 - Gráfico de Proporção</figcaption>
+</figure>
+</div>
+<hr>
+</section>
+</section>
+<section id="conclusões-do-experimento" class="level2">
+<h2 class="anchored" data-anchor-id="conclusões-do-experimento">10. Conclusões do Experimento</h2>
+<p>Os resultados do experimento indicam que a aplicação estruturada de Engenharia de Prompt reduz o tempo de implementação inicial do código em R, mas sua eficácia depende diretamente da capacidade prévia do pesquisador ou desenvolvedor de:</p>
+<ol type="1">
+<li>Decompor o problema antes de acionar o modelo;</li>
+<li>Consultar a documentação oficial e injetar os nomes exatos de pacotes, tabelas e variáveis (<code>censobr</code>, <code>geobr</code>, <code>ResponsavelRenda</code>, <code>V06004</code>);</li>
+<li>Auditar, corrigir e validar estatisticamente e visualmente os resultados produzidos.</li>
+</ol>
+<section id="material-complementar-de-estudo" class="level3">
+<h3 class="anchored" data-anchor-id="material-complementar-de-estudo">Material Complementar de Estudo</h3>
+<ul>
+<li><strong>Engenharia Avançada de Prompts para Todos</strong> — Prof.&nbsp;Dr.&nbsp;Jules White (Universidade Vanderbilt / Parceria USP / Coursera): <a href="https://www.coursera.org/organizations/c4c-universidade-de-sao-paulo-br/learn/advanced-prompt-engineering-for-everyone">Advanced Prompt Engineering for Everyone</a></li>
+</ul>
+<hr>
+</section>
+</section>
+<section id="referências-acadêmicas-e-técnicas" class="level2">
+<h2 class="anchored" data-anchor-id="referências-acadêmicas-e-técnicas">11. Referências Acadêmicas e Técnicas</h2>
+<ol type="1">
+<li><strong>WHITE, Jules et al.</strong> <em>A Prompt Pattern Catalog to Enhance Prompt Engineering with ChatGPT</em>. arXiv preprint arXiv:2302.11382, 2023.</li>
+<li><strong>VASWANI, Ashish et al.</strong> <em>Attention Is All You Need</em>. Advances in Neural Information Processing Systems (NeurIPS), 2017.</li>
+<li><strong>JI, Ziwei et al.</strong> <em>Survey of Hallucination in Natural Language Generation</em>. ACM Computing Surveys, 2023.</li>
+<li><strong>PEREIRA, Rafael H. M. et al.</strong> <em>censobr: An R package to download data from the Brazilian Population Census</em>. R package version 2024.</li>
+<li><strong>PEREIRA, Rafael H. M. et al.</strong> <em>geobr: Download Official Spatial Data Sets of Brazil</em>. R package version 2024.</li>
+<li><strong>INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA (IBGE).</strong> <em>Censo Demográfico 2022: Microdados e Agregados por Setores Censitários</em>. Rio de Janeiro: IBGE, 2024.</li>
+<li><strong>WICKHAM, Hadley.</strong> <em>ggplot2: Elegant Graphics for Data Analysis</em>. Springer-Verlag New York, 2016.</li>
+</ol>
+<hr>
+</section>
+<section id="glossário-técnico" class="level2">
+<h2 class="anchored" data-anchor-id="glossário-técnico">12. Glossário Técnico</h2>
+</section>
+</section>
+
+
+<div id="quarto-appendix" class="default"><section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes"><h2 class="anchored quarto-appendix-heading">Footnotes</h2>
+
+<ol>
+<li id="fn1"><p><strong>Setor Censitário:</strong> Unidade territorial elementar de trabalho do IBGE para a coleta e agregação dos dados censitários.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p><strong>IBGE:</strong> Instituto Brasileiro de Geografia e Estatística, órgão governamental oficial responsável pelas pesquisas censitárias e geoespaciais no Brasil.<a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"><p><strong>RMP:</strong> Região Metropolitana de Piracicaba, compreendendo 24 municípios do interior paulista.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn4"><p><strong>Engenharia de Prompt:</strong> Conjunto de técnicas sistemáticas para projetar e estruturar comandos e contextos para modelos de IA generativa.<a href="#fnref4" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn5"><p><strong>LLM (Large Language Model):</strong> Modelo de Linguagem de Larga Escala baseado em redes neurais profundas treinado para predição probabilística sequencial.<a href="#fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn6"><p><strong>Token:</strong> Fragmento atômico de texto (caractere, sílaba ou palavra) processado computacionalmente pelos modelos de linguagem.<a href="#fnref6" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn7"><p><strong>Alucinação:</strong> Geração de afirmações, códigos ou dados factualmente incorretos ou inexistentes por um modelo generativo.<a href="#fnref7" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn8"><p><strong>ggplot2:</strong> Biblioteca para a linguagem R desenvolvida por Hadley Wickham, baseada na Gramática dos Gráficos.<a href="#fnref8" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn9"><p><strong>sf (Simple Features):</strong> Pacote do ecossistema R que implementa o padrão ISO para manipulação computacional de dados espaciais vetoriais.<a href="#fnref9" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn10"><p><strong>censobr:</strong> Pacote em R desenvolvido pelo IPEA para download e tratamento dos microdados dos Censos do IBGE.<a href="#fnref10" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn11"><p><strong>geobr:</strong> Pacote em R que disponibiliza as malhas cartográficas oficiais de estados, municípios e bairros brasileiros.<a href="#fnref11" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section></div></main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

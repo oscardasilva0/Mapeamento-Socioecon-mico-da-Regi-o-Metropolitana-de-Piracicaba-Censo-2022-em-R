@@ -1,0 +1,24 @@
+# R & Quarto
+.Rhistory
+.RData
+.Rproj.user/
+README.html
+README_files/
+
+# Python / Jupyter
+.ipynb_checkpoints/
+__pycache__/
+
+# LaTeX build artifacts (mantém .tex e .pdf)
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc
+*.bbl
+*.blg
+

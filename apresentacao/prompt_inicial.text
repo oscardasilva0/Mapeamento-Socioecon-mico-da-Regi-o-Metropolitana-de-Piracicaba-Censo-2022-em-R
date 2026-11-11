@@ -1,0 +1,144 @@
+# Roteiro Inicial: Elaboração de Carrossel e Tutorial de Engenharia de Prompt
+
+> **Contexto de Pesquisa:** Em uma reunião de alinhamento, a orientadora de pesquisa informou que haviam sido liberados os microdados e malhas territoriais do Censo Demográfico 2022 (IBGE). A partir dessas informações, recebemos a incumbência de montar mapas evidenciando a distribuição de renda na Região Metropolitana de Piracicaba (RMP), com a finalidade de realizar divulgação científica e gerar engajamento nas redes sociais do projeto (Instagram e LinkedIn).  
+> **Objetivo Acadêmico:** Como estudante do curso de Análise e Desenvolvimento de Sistemas (ADS), aproveito esta oportunidade prática para ensinar aos meus colegas os conceitos essenciais de Engenharia de Prompt, demonstrando como decompor problemas complexos e guiar modelos de linguagem (LLMs) com rigor técnico.  
+> **Destino dos Arquivos:** Todos os materiais devem ser salvos na pasta `apresentacao/`.
+
+---
+
+## 1. Diretrizes para o Resultado Final
+
+* **Aviso de Uso de IA:** Incluir no início de todos os arquivos gerados um aviso explícito de uso de ferramentas de Inteligência Artificial generativa, mantendo o registro do texto original com as devidas correções ortográficas para evidenciar o ponto de partida do trabalho.
+* **Linguagem e Acessibilidade:** Escrever sempre de forma direta, clara e acessível. Caso seja necessário empregar termos técnicos complexos (como *LLMs*, *tokens*, *alucinação*, *censobr*, *geobr*, *bounding box*), adicionar notas de rodapé explicativas.
+* **Espaços Reservados para Imagens:** Demarcar claramente os locais para inserção de figuras com a notação `<Espaço para imagem: descrição clara do que se espera ver aqui>`.
+* **Notebook de Apoio:** 
+  * O código analítico que processa os dados e gera as imagens reside no notebook Quarto: `./roteiro_carrossel_rmp_renda.qmd` (o qual foi planejado e repensado ao longo das etapas).
+
+---
+
+## 2. Apresentação em LaTeX (Beamer)
+
+Construir uma apresentação em formato LaTeX (`.tex`), utilizando a classe Beamer, que explique os fundamentos de Engenharia de Prompt. Cada etapa da fundamentação teórica e prática deve se conectar a um trecho executável do notebook final (`roteiro_carrossel_rmp_renda.qmd`), exibindo o que foi implementado e o resultado visual correspondente.
+
+### 2.1 Justificativa Pessoal e Profissional
+* **A visão do estudante de ADS:** Durante a faculdade de Análise e Desenvolvimento de Sistemas, a coisa mais importante que aprendi não foi apenas a programar. A programação foi a principal ferramenta técnica que os professores me transmitiram. Contudo, o aprendizado mais valioso foi a **entender problemas reais e a pesquisar**. Diante desse entendimento, cabe ao desenvolvedor selecionar o conjunto de ferramentas mais adequado para construir a solução. A Engenharia de Prompt insere-se justamente como uma nova e poderosa ferramenta desse ecossistema.
+
+### 2.2 Desmistificando a Inteligência Artificial
+* **A IA não é inteligente:** Desmistificar a ideia de que os modelos generativos pensam ou compreendem significados. Modelos de Linguagem de Grande Escala (LLMs) são modelos estatísticos avançados cuja função é realizar a **predição da próxima palavra (token) mais provável**, dado o contexto fornecido na entrada:
+  $$\text{Próximo Token} = \arg\max_{w} P(w \mid \text{Contexto Fornecido})$$
+
+### 2.3 Impactos da IA e a Analogia com o Homem de Ferro
+* **O exemplo de Tony Stark e o JARVIS:** No filme *Homem de Ferro*, a IA (JARVIS) acelera drasticamente os cálculos, testes de simulação e a prototipagem da armadura. No entanto, a visão criativa, as decisões críticas de engenharia e os limites de segurança continuam sendo 100% de Tony Stark.
+* **A IA como ferramenta neutra:** A inteligência artificial não é inerentemente boa nem má; trata-se de um instrumento amplificador que reproduz e multiplica a intenção e a competência técnica de quem a opera.
+
+### 2.4 Panorama Atual das Ferramentas
+* Mapear as ferramentas de IA mais utilizadas no mercado (ChatGPT, Claude, Gemini, GitHub Copilot, Cursor) e a especialidade em que cada uma agrega valor ao fluxo de trabalho do desenvolvedor e cientista de dados.
+
+### 2.5 Posicionamento Ético Firme: Os Riscos do Uso Cego nos Estudos
+* Enfatizar uma postura fortemente contrária à utilização passiva da IA para responder listas de exercícios ou redigir trabalhos acadêmicos no piloto automático.
+* **Riscos na formação:** Essa prática impede o desenvolvimento do raciocínio lógico, atrofia a capacidade de resolver problemas difíceis de forma autônoma e gera profissionais frágeis, incapazes de defender ou auditar suas próprias soluções no mercado de trabalho.
+
+### 2.6 Fundamentos da Engenharia de Prompt
+* Explicar que a Engenharia de Prompt consiste no processo intencional de estruturar o contexto, delimitar regras e formatar saídas, afunilando a distribuição probabilística do modelo para tornar suas respostas mais precisas, assertivas e consistentes.
+
+---
+
+## 3. O Problema Prático e a Decomposição em Etapas
+
+### 3.1 O Desafio Real
+> *"Em uma reunião de pesquisa, nossa orientadora solicitou a criação de uma série de mapas sobre a distribuição de renda na Região Metropolitana de Piracicaba (RMP), a partir dos dados recém-lançados do Censo Demográfico 2022 (IBGE), visando à divulgação científica e ao engajamento nas redes sociais."*
+
+### 3.2 O Prompt Inicial Ingênuo e o Fracasso da Resposta
+* **Comando genérico testado:**  
+  `"Monte um mapa mostrando a renda para fazer divulgação nas redes sociais."`
+* **Resultado:** O modelo alucinou variáveis que não existem, utilizou bases fictícias, gerou mapas inadequados para o Instagram e produziu código com bibliotecas incompatíveis com os microdados do IBGE.
+* **Exibição do erro:** Inserir o placeholder `<Espaço para print da resposta ruim gerada pelo prompt ingênuo>`.
+
+### 3.3 A Virada Estratégica: Dividir o Problema em Três Partes
+Diante do resultado ruim, aplicamos a máxima de computação: **dar um passo atrás e decompor o problema complexo em etapas menores e testáveis**:
+1. **Parte 1 — Roteiro e Narrativa de Apresentação (Storytelling);**
+2. **Parte 2 — Entendimento Rigoroso da Base de Dados;**
+3. **Parte 3 — Elaboração e Refinamento do Código.**
+
+---
+
+### Etapa 1: Roteiro e Narrativa de Apresentação (Storytelling)
+* *"Antes de programar qualquer gráfico, devo estabelecer o que comunicar e por que comunicar. Utilizamos o chat para levantar ideias de abordagens narrativas para o carrossel do Instagram, avaliando criticamente o que é relevante para o público regional."*
+* **A jornada de 6 passos consolidada:**
+  1. *Passo 1 (Capa / Gancho):* Quebra de paradigma sobre a localização da alta renda na RMP;
+  2. *Passo 2 (Ranking de Proporção):* Municípios menores e estâncias superando grandes cidades polo em percentual relativo de alta renda;
+  3. *Passo 3 (Velocidade da Mudança):* Evolução temporal comparativa entre os Censos de 2010 e 2022;
+  4. *Passo 4 (Contraste Estrutural):* Contraste entre volume absoluto de pessoas e densidade relativa no tecido urbano local;
+  5. *Passo 5 (Desigualdade Interna):* A ilusão da média inflada versus a realidade da mediana;
+  6. *Passo 6 (Aplicação Prática):* Conclusão regional integrando a renda aos eixos viários e à tomada de decisão econômica.
+
+---
+
+### Etapa 2: Entendimento da Base de Dados (Ler a Documentação vs. Alucinação)
+* *"Estabelecido o fluxo narrativo, precisamos definir a referência exata dos dados: de onde eles vêm e quais variáveis utilizaremos."*
+* **Demonstração de alucinação:** Mostrar como a IA inventa colunas caso você pergunte sem fornecer o esquema de dados.
+* **A primazia da documentação técnica:** Demonstrar que consultar o dicionário oficial do Censo 2022 e a documentação dos pacotes em R ([`censobr`](https://github.com/ipeaGIT/censobr) e [`geobr`](https://github.com/ipeaGIT/geobr)) é muito mais rápido e seguro do que solicitar palpites à IA:
+  * Tabela oficial de rendimentos: `ResponsavelRenda`;
+  * Variável de rendimento médio nominal do responsável: `V06004`;
+  * Malhas vetoriais de bairros de 2022: `geobr::read_neighborhood()`.
+
+---
+
+### Etapa 3: Elaboração e Refinamento do Código em R
+
+#### A Estrutura Básica de um Prompt de Alta Qualidade
+Apresentar os quatro blocos fundamentais de um prompt profissional:
+* **[Papel / Persona]:** Especialidade e atitude assumidas pelo modelo;
+* **[Contexto]:** Cenário em que o problema existe e suas restrições de negócio;
+* **[Instrução]:** Conjunto claro de tarefas passo a passo;
+* **[Formato]:** Estrutura e padrão de saída esperados.
+
+#### Exemplo Didático Cotidiano (Confeitaria no Instagram):
+* **[Papel]:** Atue como um mentor de marketing digital especializado em pequenos negócios.
+* **[Contexto]:** Minha cliente é proprietária de uma confeitaria artesanal de bairro que deseja aumentar suas encomendas de bolos pelo Instagram.
+* **[Instrução]:** Crie um plano de conteúdo semanal para 7 dias, equilibrando vídeos de bastidores, fotos dos produtos e depoimentos de clientes.
+* **[Formato]:** Apresente em formato de tabela contendo as colunas: Dia da Semana, Tipo de Postagem, Ideia de Legenda e Chamada para Ação (*Call-to-Action* - CTA).
+
+#### Exemplo Especializado Aplicado ao Nosso Problema:
+* **[Papel]:** Você é um cientista de dados sênior especialista no Censo Demográfico Brasileiro de 2022 e na linguagem R (`tidyverse`, `sf` e `ggplot2`).
+* **[Contexto]:** Vamos apresentar nossas análises em formato de carrossel para divulgação científica no Instagram, com a identidade visual da Universidade de São Paulo (USP), abordando o poder aquisitivo nos bairros da Região Metropolitana de Piracicaba (RMP).
+* **[Instrução]:** Crie duas funções modulares em R:
+  1. `processar_dados_renda_censo(codigo_muni, ano)`: filtra e calcula o rendimento nominal médio (variável `V06004`) por bairro a partir do dataset `ResponsavelRenda` via pacote `censobr`.
+  2. `gerar_e_salvar_mapa_bairros(codigo_muni, dados_agrupados, ano)`: faz o join com a malha vetorial de bairros via `geobr::read_neighborhood()`, destaca o Top bairros com maior renda, calcula centroides na superfície (`st_point_on_surface`), expande a caixa delimitadora (*bounding box*) e projeta rótulos externos elegantes com setas (`geom_segment(arrow = ...)`), sem sobreposição de textos sobre o mapa.
+* **[Formato]:** Código em R limpo, documentado com comentários técnicos, pronto para integrar ao documento Quarto [`./roteiro_carrossel_rmp_renda.qmd`](../roteiro_carrossel_rmp_renda.qmd), configurado para exportar as figuras em 300 DPI na pasta `./graficos_top5/`.
+
+#### A Metáfora do Chef de Cozinha: Adicionando o Seu Tempero
+* Inserir o placeholder `<Espaço para imagem: Ilustração de um chef de cozinha provando o molho e adicionando tempero à panela>`.
+* Explicar que a IA fornece a base inicial do código, mas o programador é o responsável técnico por aplicar os ajustes finos e o refinamento ("o tempero"):
+  * Substituição de `st_centroid()` por `st_point_on_surface()` para polígonos irregulares;
+  * Cálculo dinâmico das bordas externas para posicionar os textos fora da malha urbana;
+  * Formatação monetária no padrão brasileiro (`R$ 14.850,00`);
+  * Calibração de paleta de cores (Azul `#003366` e Ouro `#FFC72C`) e proporção 1:1 para smartphones.
+
+* **Conexão com os Gráficos Finais:** Inserir os links e referências para as imagens e para o notebook final refinado:
+  * Card de Capa: `slide1_usp.png`
+  * Gráfico de Proporção: `slide2_usp.png`
+  * Mapa de Bairros: `graficos_top5/Piracicaba_2022_top5.png`
+
+---
+
+## 4. Conclusão, Recomendações e Referências
+
+### 4.1 Recomendação de Material de Estudo
+* Indicação do curso de aperfeiçoamento:
+  * **Curso:** *Engenharia Avançada de Prompts para Todos*
+  * **Instrutor:** Prof. Dr. Jules White (Universidade Vanderbilt / Parceria USP / Coursera)
+  * **Link oficial:** [Coursera - Advanced Prompt Engineering for Everyone](https://www.coursera.org/organizations/c4c-universidade-de-sao-paulo-br/learn/advanced-prompt-engineering-for-everyone)
+
+### 4.2 Referências Acadêmicas e Metodológicas
+* **Princípio de rigor:** Nunca fazer uma afirmação técnica sem fundamentá-la na devida referência científica:
+  1. **WHITE, Jules et al.** *A Prompt Pattern Catalog to Enhance Prompt Engineering with ChatGPT*. arXiv preprint arXiv:2302.11382, 2023.
+  2. **VASWANI, Ashish et al.** *Attention Is All You Need*. Advances in Neural Information Processing Systems (NeurIPS), 2017.
+  3. **JI, Ziwei et al.** *Survey of Hallucination in Natural Language Generation*. ACM Computing Surveys, 2023.
+  4. **PEREIRA, Rafael H. M. et al.** *censobr: Download Data from the Brazilian Population Census in R*. IPEA, 2024.
+  5. **PEREIRA, Rafael H. M. et al.** *geobr: Download Official Spatial Data Sets of Brazil*. IPEA, 2024.
+  6. **IBGE.** *Censo Demográfico 2022: Microdados e Agregados por Setores Censitários*. Rio de Janeiro: IBGE, 2024.
+  7. **WICKHAM, Hadley.** *ggplot2: Elegant Graphics for Data Analysis*. Springer-Verlag New York, 2016.
+
+### 4.3 Agradecimentos e Encerramento
+* Agradecimentos à orientadora de pesquisa, à equipe do Observatório Econômico da RMP e aos colegas de graduação em Análise e Desenvolvimento de Sistemas.

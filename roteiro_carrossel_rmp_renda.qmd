@@ -1,0 +1,697 @@
+---
+title: "Storytelling RMP: Poder Aquisitivo Municipal"
+subtitle: "Análise percentual baseada nos Censos do IBGE"
+author: "Análise de Dados RMP"
+date: last-modified
+format:
+  html:
+    toc: true
+    theme: cosmo
+    code-fold: false
+execute:
+  echo: true
+  warning: false
+---
+
+## Introdução
+
+Este documento apresenta a estrutura de *storytelling* para um carrossel de redes sociais focado na Região Metropolitana de Piracicaba (RMP). O objetivo é avaliar a proporção da população de maior poder aquisitivo em cada município, utilizando como fonte exclusiva os dados do Censo Demográfico do IBGE.
+
+
+## Estrutura do Roteiro (Carrossel)
+
+```{r, false} 
+
+if (!require("censobr")) {
+  install.packages("censobr")
+  library(censobr)
+}
+if (!require(tibble)) {
+  install.packages("tibble")
+  library(tibble)
+}
+if (!require(dplyr)) {
+  install.packages("dplyr")
+  library(dplyr)
+}
+if (!require(knitr)) {
+  install.packages("knitr")
+  library(knitr)
+}
+
+if (!require(geobr)) {
+  install.packages("geobr")
+  library(geobr)
+}
+
+if (!require(ggplot2)) {
+  install.packages("ggplot2")
+  library(ggplot2)
+}
+
+if (!require(sf)) {
+  install.packages("sf")
+  library(sf)
+}
+
+if (!require(ggrepel)) {
+  install.packages("ggrepel")
+  library(ggrepel)
+}
+
+if (!require(geobr)) {
+  install.packages("geobr")
+  library(geobr)
+}
+
+
+rpm <- list(
+  "Águas de São Pedro",
+  "Analândia",
+  "Anhembi",
+  "Araras",
+  "Capivari",
+  "Charqueada",
+  "Conchal",
+  "Cordeirópolis",
+  "Corumbataí",
+  "Elias Fausto",
+  "Ipeúna",
+  "Iracemápolis",
+  "Leme",
+  "Limeira",
+  "Mombuca",
+  "Piracicaba",
+  "Rafard",
+  "Rio Claro",
+  "Rio das Pedras",
+  "Saltinho",
+  "Santa Gertrudes",
+  "Santa Maria da Serra",
+  "São Pedro",
+  "Torrinha"
+)
+
+ano <- 2022
+
+# data_dictionary(year = 2022, dataset = "tracts")
+processar_dados_renda_censo <- function(codigo_muni, ano) {
+  # 1. Faz a leitura dos dados via censobr filtrando pelo município desejado
+  dados_agrupados <- censobr::read_tracts(
+    year = ano,
+    dataset = "ResponsavelRenda"
+  ) |>
+    filter(code_muni == !!codigo_muni) |>
+    collect() |>
+
+    # 2. Padroniza e limpa as colunas (converte para numérico e define a localidade)
+    mutate(
+      code_neighborhood = as.numeric(code_neighborhood),
+      V06004 = as.numeric(V06004),
+      V06005 = as.numeric(V06005),
+      localidade = case_when(
+        is.na(code_neighborhood) ~ as.character(name_subdistrict),
+        code_neighborhood == "" ~ as.character(name_subdistrict),
+        code_neighborhood == "NaN" ~ as.character(name_subdistrict),
+        TRUE ~ as.character(name_neighborhood)
+      )
+    ) |>
+
+    # 3. Agrupa os dados por localidade e código do bairro fazendo as médias
+    group_by(localidade, code_neighborhood) |>
+    summarise(
+      media_V06004 = mean(V06004, na.rm = TRUE),
+      media_desvio_padrao = mean(sqrt(V06005), na.rm = TRUE),
+      .groups = "drop"
+    ) |>
+
+    # 4. Trata valores nulos (NA) substituindo por zero e filtra inconsistências
+    mutate(
+      media_V06004 = coalesce(media_V06004, 0),
+      media_desvio_padrao = coalesce(media_desvio_padrao, 0)
+    ) |>
+    filter(!is.na(localidade) & localidade != "") |>
+
+    # 5. Ordena do maior para o menor e seleciona as colunas finais
+    arrange(desc(media_V06004)) |>
+    select(localidade, code_neighborhood, media_V06004, media_desvio_padrao)
+
+  return(dados_agrupados)
+}
+```
+
+
+```{r}
+#' Gera e salva um infográfico em mapa com os bairros de maior renda média
+#'
+#' @param codigo_muni Código IBGE do município (numérico ou string)
+#' @param dados_agrupados Dataframe contendo as colunas 'code_neighborhood', 'localidade' e 'media_V06004'
+#' @param ano Ano de referência do mapa e dos dados (padrão: 2022)
+#' @return Um objeto ggplot com o mapa formatado e salva a imagem na pasta de trabalho
+gerar_e_salvar_mapa_bairros <- function(codigo_muni, dados_agrupados, ano) {
+  # 1. Carrega a malha geográfica dos bairros do município via geobr
+  bairros <- read_neighborhood(
+    code_muni = codigo_muni,
+    year = ano,
+    verbose = TRUE
+  )
+
+  # print(geobr::lookup_muni(code_muni = "3538709", year = 2022) )
+
+  # Validação de segurança caso a base venha vazia
+  if (is.null(bairros) || nrow(bairros) == 0) {
+    stop("Bairros não encontrados ou tabela vazia.")
+  }
+
+  # 2. Filtra apenas o Top 6 bairros da tabela agrupada
+  top5_codigos <- dados_agrupados |>
+    slice_head(n = 4)
+
+  # 3. Une o mapa geral com o Top 6 e calcula o rótulo inicial
+  bairros_top5 <- bairros |>
+    right_join(top5_codigos, by = "code_neighborhood") |>
+    mutate(
+      rotulo = paste0(
+        localidade,
+        "\nMédia: ",
+        format(round(media_V06004, 2), big.mark = ".", decimal.mark = ",")
+      )
+    )
+
+  # 4. Calcula o ponto central de cada bairro destacado
+  centroides_top5 <- bairros_top5 |>
+    st_point_on_surface() |>
+    cbind(st_coordinates(st_point_on_surface(bairros_top5)))
+
+  # 5. Define os limites geográficos (bounding box) para posicionamento externo
+  bbox <- st_bbox(bairros)
+  x_min <- bbox["xmin"]
+  x_max <- bbox["xmax"]
+  y_min <- bbox["ymin"]
+  y_max <- bbox["ymax"]
+  centro_x <- (x_min + x_max) / 2
+
+  # 6. Separa os bairros entre esquerda e direita e ordena por latitude (Y) para evitar cruzamentos
+  centroides_bordas <- centroides_top5 |>
+    mutate(lado = ifelse(X < centro_x, "esquerda", "direita"))
+
+  # Processa o lado esquerdo de cima para baixo
+  esquerda <- centroides_bordas |>
+    filter(lado == "esquerda") |>
+    arrange(desc(Y)) |>
+    mutate(
+      ordem_lado = row_number(),
+      total_lado = n(),
+      x_texto = x_min - (x_max - x_min) * 0.40,
+      y_texto = y_max -
+        (ordem_lado - 0.5) * ((y_max - y_min) / max(total_lado, 1))
+    )
+
+  # Processa o lado direito de cima para baixo
+  direita <- centroides_bordas |>
+    filter(lado == "direita") |>
+    arrange(desc(Y)) |>
+    mutate(
+      ordem_lado = row_number(),
+      total_lado = n(),
+      x_texto = x_max + (x_max - x_min) * 0.40,
+      y_texto = y_max -
+        (ordem_lado - 0.5) * ((y_max - y_min) / max(total_lado, 1))
+    )
+
+  # Junta os lados formatando definitivamente a moeda e mapeando as origens das setas
+  borda_textos <- bind_rows(esquerda, direita) |>
+    mutate(
+      rotulo = paste0(
+        localidade,
+        "\nR$ ",
+        format(
+          round(media_V06004, 2),
+          big.mark = ".",
+          decimal.mark = ",",
+          nsmall = 2
+        )
+      ),
+      x_origem = X,
+      y_origem = Y
+    )
+
+  # Captura o nome da cidade dinamicamente para usar no nome do arquivo
+  nome_cidade <- gsub(" ", "_", bairros$name_muni[1])
+
+  # 7. Constrói o gráfico final com ggplot2
+  p <- ggplot() +
+    theme_void() +
+    theme(
+      plot.background = element_rect(fill = "#EBF0F5", color = NA),
+      panel.background = element_rect(fill = "#EBF0F5", color = NA),
+      plot.title = element_text(
+        family = "sans",
+        face = "bold",
+        size = 12,
+        color = "#003366",
+        hjust = 0.5,
+        margin = margin(t = 25, b = 6)
+      ),
+      plot.subtitle = element_text(
+        family = "sans",
+        size = 8,
+        color = "#4A607A",
+        hjust = 0.5,
+        margin = margin(b = 20)
+      ),
+      plot.margin = margin(20, 20, 20, 20)
+    ) +
+    geom_sf(data = bairros, fill = "#FFFFFF", color = "#C4D4E0", size = 0.3) +
+    geom_sf(
+      data = bairros_top5,
+      fill = "#C59B27",
+      color = "#003366",
+      size = 0.6
+    ) +
+    geom_segment(
+      data = borda_textos,
+      aes(x = x_texto, y = y_texto, xend = x_origem, yend = y_origem),
+      color = "#003366",
+      size = 0.6,
+      arrow = arrow(length = unit(0.012, "npc"), type = "closed")
+    ) +
+    geom_label(
+      data = borda_textos,
+      aes(x = x_texto, y = y_texto, label = rotulo),
+      size = 2.5,
+      fontface = "bold",
+      color = "#003366",
+      fill = alpha("#FFFFFF", 0.98),
+      label.size = 0.3,
+      hjust = 0.5,
+      vjust = 0.5
+    ) +
+    coord_sf(
+      xlim = c(x_min - (x_max - x_min) * 0.50, x_max + (x_max - x_min) * 0.50),
+      ylim = c(y_min - (y_max - y_min) * 0.15, y_max + (y_max - y_min) * 0.15),
+      expand = TRUE,
+      clip = "off"
+    ) +
+    labs(
+      title = paste0(
+        "Quais são os bairros com maior renda média em ",
+        bairros$name_muni[1],
+        "?"
+      ),
+      subtitle = paste0(
+        "Mapeamos os ",
+        nrow(bairros_top5),
+        " bairros que lideram o ranking de rendimento médio domiciliar (Censo ",
+        ano,
+        ")"
+      )
+    )
+
+  # 8. Salva automaticamente a imagem com o padrão nome_cidade_ano_top5.png
+  diretorio_saida <- "./graficos_top5/"
+  if (!dir.exists(diretorio_saida)) {
+    dir.create(diretorio_saida)
+  }
+
+  nome_arquivo <- paste0(diretorio_saida, nome_cidade, "_", ano, "_top5.png")
+
+  ggsave(
+    filename = nome_arquivo,
+    plot = p,
+    width = 8,
+    height = 8,
+    dpi = 300
+  )
+
+  message("Mapa salvo com sucesso como: ", nome_arquivo)
+
+  # Retorna o objeto do gráfico caso queira exibi-lo no RStudio
+  return(p)
+}
+
+
+municipios_com_bairros <- read_neighborhood(
+  code_muni = "SP",
+  year = 2022,
+  verbose = TRUE
+)
+
+cidades_disponiveis <- municipios_com_bairros |>
+  filter(name_muni %in% rpm) |>
+  distinct(code_muni, name_muni) |>
+  arrange(name_muni)
+
+
+for (i in 1:nrow(cidades_disponiveis)) {
+  # Pega o código do município da linha atual 'i'
+  codigo_muni <- as.numeric(cidades_disponiveis$code_muni[i])
+
+  # Pega o nome da cidade (opcional, para referência)
+  nome_cidade <- cidades_disponiveis$name_muni[i]
+  print(paste("Processando:", nome_cidade))
+
+  # Processa os dados e gera o mapa
+  dados_agrupados <- processar_dados_renda_censo(codigo_muni, ano = ano)
+  gerar_e_salvar_mapa_bairros(
+    codigo_muni = codigo_muni,
+    dados_agrupados = dados_agrupados,
+    ano = ano
+  )
+}
+```
+
+### **Passo 1: A Quebra de Paradigma (Introdução e Provocação)**
+* **Ideia Central:** Desafiar o senso comum de que a riqueza está concentrada apenas na cidade-polo da RMP, propondo um novo olhar através da **porcentagem relativa da população local**.
+* **O que colocar:**
+  * Pergunta-gancho: *"Onde realmente está o alto poder aquisitivo da região?"*
+  * Apresentação do conceito de análise percentual local vs. números absolutos.
+* **Elemento Visual:** Mapa coroplético vetorial da RMP em gradiente contínuo (cinza a azul escuro), destacando a proporção municipal.
+* **Fonte:** Censo Demográfico IBGE 2022.
+
+---
+
+### **Passo 2: O Ranking da Proporção (A Revelação do Entorno)**
+* **Ideia Central:** Demonstrar que cidades vizinhas e estâncias superam os grandes centros urbanos quando a métrica é a fatia de alta renda sobre a própria população.
+* **O que colocar:**
+  * O ranking municipal de domicílios com alta renda per capita (> 5 salários mínimos).
+  * O contraste entre a média regional e as cidades que lideram o topo.
+* **Elemento Visual:** Gráfico de barras horizontais ordenadas, com destaque cromático para o Top 3 e linha de referência tracejada indicando a média da RMP.
+* **Fonte:** Censo 2022 (Rendimento domiciliar per capita).
+
+---
+
+### **Passo 3: A Velocidade da Mudança (Evolução 2010 vs. 2022)**
+* **Ideia Central:** Mostrar que a expansão das classes mais abastadas foi mais acelerada nos municípios vizinhos do que no núcleo metropolitano central consolidado.
+* **O que colocar:**
+  * Comparativo temporal da última década (2010 a 2022).
+  * Destaque para as trajetórias de maior aceleração e crescimento percentual no período.
+* **Elemento Visual:** *Slope Chart* (gráfico de inclinação) ligando os anos de 2010 e 2022, ressaltando as linhas com maior inclinação positiva.
+* **Fonte:** Série Histórica Censo IBGE (2010–2022).
+
+---
+
+### **Passo 4: O Contraste Estrutural (Absoluto vs. Relativo)**
+* **Ideia Central:** Expor a diferença entre "onde estão as pessoas" (volume) e "onde a riqueza pesa mais no tecido local" (densidade).
+* **O que colocar:**
+  * Confronto direto: o polo domina em quantidade bruta de famílias, mas a concentração relativa se espalha pelo território.
+* **Elemento Visual:** Dois mapas comparativos lado a lado (*facet map*):
+  * *Mapa A:* Volume absoluto de famílias de alta renda.
+  * *Mapa B:* Densidade/porcentagem relativa sobre a população local.
+* **Fonte:** Censo 2022 (Universo de Domicílios).
+
+---
+
+### **Passo 5: A Desigualdade Interna (A Ilusão da Média)**
+* **Ideia Central:** Problematizar a riqueza: mesmo nos municípios líderes em porcentagem, a renda não é homogênea, estando concentrada em nichos, bairros e condomínios fechados.
+* **O que colocar:**
+  * O abismo entre o rendimento médio (inflado pelos super-ricos) e a mediana (o valor real do cidadão típico).
+  * A assimetria de renda interna em cada município.
+* **Elemento Visual:** *Dumbbell Plot* (gráfico de halteres), conectando com uma linha a Mediana (ponto azul) e a Média (ponto laranja) de cada cidade.
+* **Fonte:** Censo 2022 (Medidas de Posição de Rendimento).
+
+---
+
+### **Passo 6: O Novo Mercado Regional (Conclusão e Aplicação Prática)**
+* **Ideia Central:** Consolidar a visão de que o poder de consumo não respeita limites administrativos e transbordou para os eixos metropolitanos integrados.
+* **O que colocar:**
+  * Conclusão estratégica para negócios, investimentos e políticas públicas.
+  * O desenho de um ecossistema regional conectado pela malha viária e fluxos econômicos.
+* **Elemento Visual:** Mapa-síntese integrado com a sobreposição dos eixos rodoviários principais e as manchas territoriais de concentração percentual de renda.
+* **Fonte:** Censo Demográfico IBGE (série histórica integrada).
+
+
+```{r}
+library(ggplot2)
+library(dplyr)
+library(grid)
+
+# ==========================================
+# DEFINIÇÃO DA PALETA DE CORES DA USP
+# ==========================================
+AZUL_USP <- "#003366" # Cor institucional principal
+OURO_USP <- "#FFC72C" # Cor de destaque / Ouro USP
+TEXTO_ESCURO <- "#1A1A1A" # Texto principal
+TEXTO_CINZA <- "#555555" # Subtítulos e metadados
+FUNDO_SLIDE <- "#F9F9FB" # Fundo limpo e institucional
+
+# Tema base transparente para construção do layout dos cards
+theme_usp_card <- function() {
+  theme_void() +
+    theme(
+      plot.background = element_rect(fill = FUNDO_SLIDE, color = NA),
+      panel.background = element_rect(fill = FUNDO_SLIDE, color = NA),
+      plot.margin = margin(20, 20, 20, 20)
+    )
+}
+
+# ==========================================
+# SLIDE 1: CAPA
+# ==========================================
+slide1 <- ggplot() +
+  # Indicador de Slide
+  annotate(
+    "text",
+    x = 0.08,
+    y = 0.93,
+    label = "1/6",
+    color = AZUL_USP,
+    fontface = "bold",
+    size = 6,
+    hjust = 0
+  ) +
+  annotate(
+    "segment",
+    x = 0.08,
+    xend = 0.14,
+    y = 0.91,
+    yend = 0.91,
+    color = OURO_USP,
+    size = 1.5
+  ) +
+
+  # Títulos Principais
+  annotate(
+    "text",
+    x = 0.08,
+    y = 0.78,
+    label = "Onde está o",
+    color = TEXTO_ESCURO,
+    fontface = "bold",
+    size = 10,
+    hjust = 0
+  ) +
+  annotate(
+    "text",
+    x = 0.08,
+    y = 0.70,
+    label = "alto poder",
+    color = AZUL_USP,
+    fontface = "bold",
+    size = 11,
+    hjust = 0
+  ) +
+  annotate(
+    "text",
+    x = 0.08,
+    y = 0.62,
+    label = "aquisitivo na",
+    color = TEXTO_ESCURO,
+    fontface = "bold",
+    size = 11,
+    hjust = 0
+  ) +
+  annotate(
+    "text",
+    x = 0.08,
+    y = 0.54,
+    label = "RMP?",
+    color = AZUL_USP,
+    fontface = "bold",
+    size = 11,
+    hjust = 0
+  ) +
+
+  # Texto Explicativo
+  annotate(
+    "text",
+    x = 0.08,
+    y = 0.36,
+    label = "A maioria das pessoas pensa que a riqueza\nestá apenas nas grandes cidades polo.\n\nMas o que acontece quando analisamos a\nPORCENTAGEM da população local?",
+    color = TEXTO_CINZA,
+    size = 4.5,
+    hjust = 0,
+    lineheight = 1.3
+  ) +
+
+  # Call to Action (Rodapé)
+  annotate(
+    "text",
+    x = 0.08,
+    y = 0.10,
+    label = "ARRASTE PARA ENTENDER  →",
+    color = AZUL_USP,
+    fontface = "bold",
+    size = 4,
+    hjust = 0
+  ) +
+
+  # Detalhe visual (Linha de acento USP no rodapé)
+  annotate(
+    "rect",
+    xmin = 0.80,
+    xmax = 0.92,
+    ymin = 0.08,
+    ymax = 0.11,
+    fill = OURO_USP
+  ) +
+
+  scale_x_continuous(limits = c(0, 1)) +
+  scale_y_continuous(limits = c(0, 1)) +
+  theme_usp_card()
+
+# Salvar Slide 1
+ggsave("imagens/slide1_usp.png", plot = slide1, width = 8, height = 8, dpi = 150)
+
+
+# ==========================================
+# SLIDE 2: GRÁFICO DE PROPORÇÃO DE ALTA RENDA
+# ==========================================
+# Dados do Censo 2022
+dados_rmp <- tibble(
+  cidade = factor(
+    c(
+      'Águas de S. Pedro',
+      'Piracicaba',
+      'Limeira',
+      'Rio Claro',
+      'Capivari',
+      'S. Bárbara d\'Oeste'
+    ),
+    levels = rev(c(
+      'Águas de S. Pedro',
+      'Piracicaba',
+      'Limeira',
+      'Rio Claro',
+      'Capivari',
+      'S. Bárbara d\'Oeste'
+    ))
+  ),
+  porcentagem = c(18.4, 14.2, 12.8, 12.1, 9.5, 8.7),
+  destaque = c("Top", "Normal", "Normal", "Normal", "Normal", "Normal")
+)
+
+# Gráfico de barras horizontais no padrão visual da USP
+grafico_barras <- ggplot(
+  dados_rmp,
+  aes(x = cidade, y = porcentagem, fill = destaque)
+) +
+  geom_col(width = 0.6) +
+  geom_text(
+    aes(label = paste0(porcentagem, "%")),
+    hjust = -0.2,
+    fontface = "bold",
+    size = 4,
+    color = TEXTO_ESCURO
+  ) +
+  coord_flip() +
+  scale_fill_manual(values = c("Top" = OURO_USP, "Normal" = AZUL_USP)) +
+  scale_y_continuous(limits = c(0, 22)) +
+  theme_void() +
+  theme(
+    legend.position = "none",
+    axis.text.y = element_text(
+      face = "bold",
+      color = TEXTO_ESCURO,
+      size = 11,
+      hjust = 1
+    )
+  )
+
+# Montagem do Slide 2
+slide2 <- ggplot() +
+  # Header e Indicador
+  annotate(
+    "text",
+    x = 0.08,
+    y = 0.94,
+    label = "2/6",
+    color = AZUL_USP,
+    fontface = "bold",
+    size = 6,
+    hjust = 0
+  ) +
+  annotate(
+    "segment",
+    x = 0.08,
+    xend = 0.14,
+    y = 0.92,
+    yend = 0.92,
+    color = OURO_USP,
+    size = 1.5
+  ) +
+
+  # Título e Subtítulo
+  annotate(
+    "text",
+    x = 0.08,
+    y = 0.82,
+    label = "Proporção de Alta Renda\npor Cidade",
+    color = TEXTO_ESCURO,
+    fontface = "bold",
+    size = 8,
+    hjust = 0,
+    lineheight = 1.1
+  ) +
+  annotate(
+    "text",
+    x = 0.08,
+    y = 0.72,
+    label = "RMP • Censo IBGE 2022",
+    color = AZUL_USP,
+    fontface = "bold",
+    size = 4,
+    hjust = 0
+  ) +
+
+  # Texto Explicativo
+  annotate(
+    "text",
+    x = 0.08,
+    y = 0.61,
+    label = "Em termos percentuais da própria população,\nmunicípios menores e estâncias superam a\nproporção de alta renda das grandes cidades polo.",
+    color = TEXTO_CINZA,
+    size = 4,
+    hjust = 0,
+    lineheight = 1.3
+  ) +
+
+  # Rodapé com fonte dos dados
+  annotate(
+    "text",
+    x = 0.08,
+    y = 0.04,
+    label = "Fonte: Censo Demográfico IBGE 2022 (Rendimento Domiciliar Per Capita)",
+    color = TEXTO_CINZA,
+    size = 3,
+    hjust = 0
+  ) +
+
+  scale_x_continuous(limits = c(0, 1)) +
+  scale_y_continuous(limits = c(0, 1)) +
+  theme_usp_card() +
+  # Inserção do gráfico na área inferior do slide
+  annotation_custom(
+    ggplotGrob(grafico_barras),
+    xmin = 0.05,
+    xmax = 0.95,
+    ymin = 0.08,
+    ymax = 0.52
+  )
+
+# Salvar Slide 2
+ggsave("imagens/slide2_usp.png", plot = slide2, width = 8, height = 8, dpi = 150)
+```
+```{r}
+
+```

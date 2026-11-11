@@ -1,0 +1,574 @@
+% ==============================================================================
+% APRESENTAÇÃO: ENGENHARIA DE PROMPT NA PRÁTICA: DO CENSO AO CARROSSEL
+% Autor: Oscar Da Silva Rodrigues
+% Projeto: Observatório Econômico da Região Metropolitana de Piracicaba (RMP)
+% ==============================================================================
+
+\documentclass[aspectratio=169, 10pt]{beamer}
+
+% Pacotes essenciais de linguagem e codificação
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% Pacotes para gráficos, tabelas e caixas
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{tcolorbox}
+\usepackage{hyperref}
+
+% Diretórios de busca de imagens (permite compilar na raiz ou na pasta apresentacao)
+\graphicspath{{./}{imagens/}{../imagens/}{graficos_top5/}{../graficos_top5/}{apresentacao/}}
+
+% Paleta de Cores Institucional (Padrão USP / Projeto RMP)
+\definecolor{UspBlue}{HTML}{003366}
+\definecolor{UspGold}{HTML}{FFC72C}
+\definecolor{UspGoldDark}{HTML}{C59B27}
+\definecolor{DarkText}{HTML}{1A1A1A}
+\definecolor{GrayBg}{HTML}{F4F6F9}
+\definecolor{CardBg}{HTML}{FFFFFF}
+\definecolor{AlertRed}{HTML}{B22222}
+
+% Configuração do Tema Beamer
+\usetheme{default}
+\usecolortheme{default}
+
+% Configuração de Cores nos Elementos Beamer
+\setbeamercolor{background canvas}{bg=GrayBg}
+\setbeamercolor{normal text}{fg=DarkText}
+\setbeamercolor{structure}{fg=UspBlue}
+\setbeamercolor{frametitle}{fg=UspBlue, bg=GrayBg}
+\setbeamercolor{title}{fg=UspBlue}
+\setbeamercolor{subtitle}{fg=UspGoldDark}
+\setbeamercolor{author}{fg=DarkText}
+\setbeamercolor{date}{fg=DarkText}
+\setbeamercolor{item}{fg=UspBlue}
+\setbeamercolor{subitem}{fg=UspGoldDark}
+\setbeamercolor{block title}{fg=white, bg=UspBlue}
+\setbeamercolor{block body}{fg=DarkText, bg=CardBg}
+\setbeamercolor{block title alerted}{fg=white, bg=AlertRed}
+\setbeamercolor{block body alerted}{fg=DarkText, bg=CardBg}
+
+% Estilo de Fontes e Cabeçalhos
+\setbeamerfont{title}{size=\LARGE, series=\bfseries}
+\setbeamerfont{subtitle}{size=\normalsize, series=\mdseries}
+\setbeamerfont{frametitle}{size=\large, series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\small, series=\mdseries}
+
+% Barra de rodapé elegante
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.5ex,dp=1ex,left]{author in head/foot}%
+      \hspace*{2ex}\textbf{Oscar Da Silva Rodrigues} | RMP
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.5ex,dp=1ex,center]{title in head/foot}%
+      Engenharia de Prompt \& Censo 2022
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.5ex,dp=1ex,right]{date in head/foot}%
+      \insertframenumber{} / \inserttotalframenumber\hspace*{2ex}
+    \end{beamercolorbox}%
+  }%
+  \vskip0pt%
+}
+
+% Caixa customizada para imagem / fallback
+\newcommand{\imagebox}[3]{%
+  \IfFileExists{#1}{%
+    \begin{center}\includegraphics[width=#2,height=#3,keepaspectratio]{#1}\end{center}%
+  }{%
+    \IfFileExists{imagens/#1}{%
+      \begin{center}\includegraphics[width=#2,height=#3,keepaspectratio]{imagens/#1}\end{center}%
+    }{%
+      \IfFileExists{../imagens/#1}{%
+        \begin{center}\includegraphics[width=#2,height=#3,keepaspectratio]{../imagens/#1}\end{center}%
+      }{%
+        \IfFileExists{graficos_top5/#1}{%
+          \begin{center}\includegraphics[width=#2,height=#3,keepaspectratio]{graficos_top5/#1}\end{center}%
+        }{%
+          \IfFileExists{../graficos_top5/#1}{%
+            \begin{center}\includegraphics[width=#2,height=#3,keepaspectratio]{../graficos_top5/#1}\end{center}%
+          }{%
+            \begin{tcolorbox}[colback=white, colframe=UspBlue!80, arc=2mm, boxrule=0.8pt, center, halign=center]
+              \small \textbf{\color{UspBlue} [Imagem: \detokenize{#1}]}
+            \end{tcolorbox}%
+          }%
+        }%
+      }%
+    }%
+  }%
+}
+% Metadados da Apresentação
+\title{Engenharia de Prompt na Prática}
+\subtitle{Da Demanda de Pesquisa ao Carrossel de Redes Sociais com o Censo 2022}
+\author{Oscar Da Silva Rodrigues}
+\institute{Observatório Econômico da Região Metropolitana de Piracicaba (RMP) \\ Análise e Desenvolvimento de Sistemas (ADS)}
+\date{\today}
+
+\begin{document}
+
+% -----------------------------------------------------------------------------
+% SLIDE 1: CAPA (Ajustado para caber perfeitamente no frame sem cortes)
+% -----------------------------------------------------------------------------
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[UspBlue] (current page.north west) rectangle ([yshift=-0.9cm]current page.north east);
+    \fill[UspGold] ([yshift=-0.9cm]current page.north west) rectangle ([yshift=-1.05cm]current page.north east);
+  \end{tikzpicture}
+  \vspace{0.1cm}
+  \maketitle
+  \vspace{-0.6cm}
+  \begin{center}
+    \scriptsize \textbf{\color{UspBlue}Aviso de Uso de IA:} Este material foi estruturado e refinado utilizando LLMs como ferramenta de assistência metodológica e engenharia de prompt.
+  \end{center}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 2: O CONTEXTO & A DEMANDA DA ORIENTADORA
+% -----------------------------------------------------------------------------
+\begin{frame}{O Contexto da Pesquisa}{A Reunião que Iniciou o Desafio}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \textbf{Cenário:}
+      \begin{itemize}
+        \item Reunião semanal de pesquisa do Observatório Regional.
+        \item Notícia recente: o IBGE liberou microdados e malhas vetoriais do \textbf{Censo Demográfico 2022}.
+      \end{itemize}
+      \vspace{0.4em}
+      \begin{tcolorbox}[colback=white, colframe=UspBlue, title=A Demanda da Orientadora]
+        \small
+        \textit{``Precisamos mostrar a distribuição de renda na Região Metropolitana de Piracicaba (RMP). Quero mapas de alto impacto visual para divulgação científica e engajamento nas redes sociais (Instagram).''}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \imagebox{pessoa_reuniao.jpeg}{\linewidth}{0.65\textheight}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 3: A PERSPECTIVA DE ADS (ANÁLISE E DESENVOLVIMENTO DE SISTEMAS)
+% -----------------------------------------------------------------------------
+\begin{frame}{A Perspectiva de ADS}{O Que Realmente Aprendemos na Faculdade?}
+  \begin{block}{Princípio Fundamental de ADS}
+    \textbf{A competência mais valiosa aprendida na graduação não foi apenas programar.} \\
+    Programar é a ferramenta de execução; o diferencial está em saber diagnosticar e resolver problemas.
+  \end{block}
+
+  \vspace{0.8em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{As Habilidades Essenciais:}
+      \begin{itemize}
+        \item \textbf{Entender o problema real:} Identificar a pergunta exata a ser respondida.
+        \item \textbf{Pesquisar ativamente:} Saber consultar documentações técnicas e fontes oficiais.
+        \item \textbf{Operar as ferramentas certas:} Orquestrar tecnologias para construir a solução.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{tcolorbox}[colback=white, colframe=UspGoldDark, title=O Papel da IA Generativa]
+        A Inteligência Artificial é uma \textbf{nova ferramenta} no cinto de utilidades do desenvolvedor. Ela acelera tarefas mecânicas, mas depende do direcionamento humano.
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 4: DESMISTIFICANDO A IA (Simplificado e Direto)
+% -----------------------------------------------------------------------------
+\begin{frame}{Desmistificando a Inteligência Artificial}{A IA Não É Inteligente: É um Modelo Estatístico}
+  \begin{itemize}
+    \item \textbf{A IA não pensa, não sente e não tem intenção.}
+    \item Modelos como GPT, Claude e Gemini são \textbf{LLMs} (Modelos de Linguagem de Larga Escala).
+    \item Seu mecanismo básico consiste em prever qual palavra tem a maior probabilidade estatística de vir em seguida.
+  \end{itemize}
+
+  \vspace{0.6em}
+  \begin{center}
+    \begin{tcolorbox}[colback=UspBlue!5, colframe=UspBlue, width=0.88\linewidth, center]
+      \centering
+      \textbf{\color{UspBlue}Como o Modelo Opera na Prática:} \\[0.4em]
+      \large
+      \textbf{Entrada (Contexto)} $\;\longrightarrow\;$ \textbf{Probabilidade Estatística} $\;\longrightarrow\;$ \textbf{Próxima Palavra} \\[0.4em]
+      \footnotesize \textit{Sem um contexto preciso na entrada, a resposta gerada tende a ser superficial ou inventada (alucinação).}
+    \end{tcolorbox}
+  \end{center}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 5: O EFEITO HOMEM DE FERRO
+% -----------------------------------------------------------------------------
+\begin{frame}{O Efeito Homem de Ferro}{Tony Stark, JARVIS e a Amplificação Humana}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \textbf{Tony Stark e a Armadura:}
+      \begin{itemize}
+        \item Tony não diz: \textit{``JARVIS, crie uma armadura aí pra mim''}.
+        \item Ele define a aerodinâmica, escolhe as ligas metálicas e guia cada simulação.
+        \item \textbf{O papel da IA:} Executar renderizações e cálculos em segundos.
+      \end{itemize}
+      \vspace{0.4em}
+      \begin{block}{A IA é uma Ferramenta Neutra}
+        Nem boa, nem má. Ela multiplica exponencialmente a capacidade técnica e o senso crítico de quem a opera.
+      \end{block}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \imagebox{tony.jpg}{\linewidth}{0.65\textheight}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 6: O PANORAMA ATUAL DE FERRAMENTAS
+% -----------------------------------------------------------------------------
+\begin{frame}{O Ecossistema de Ferramentas de IA}{Especialidades e Casos de Uso}
+  \begin{table}[h]
+    \centering
+    \small
+    \begin{tabular}{p{3.2cm} p{5.5cm} p{4.5cm}}
+      \toprule
+      \textbf{Ferramenta} & \textbf{Especialização Principal} & \textbf{Aplicação Prática} \\
+      \midrule
+      \textbf{Claude (Anthropic)} & Raciocínio conceitual, leitura de documentos longos e código limpo. & Estruturação do roteiro narrativo e lógica analítica. \\
+      \textbf{ChatGPT (OpenAI)} & Versatilidade criativa e geração ágil de ideias textuais. & Brainstorming de ganchos visuais para redes sociais. \\
+      \textbf{Gemini (Google)} & Janela de contexto massiva e integração com buscas em tempo real. & Cruzamento de relatórios e documentação técnica. \\
+      \textbf{Copilot / Cursor} & Integração contextual dentro do editor de código (IDE). & Autocompletar e refatoração de scripts em R. \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 7: ALERTA ÉTICO (Prejuízos do uso preguiçoso - Tom objetivo / Sem "eu")
+% -----------------------------------------------------------------------------
+\begin{frame}{Alerta Ético: Os Riscos do Uso Cego de IA}{Prejuízos do Uso Passivo na Formação Acadêmica e Profissional}
+  \begin{alertblock}{O Perigo de Delegar o Pensamento à IA}
+    Utilizar a IA para gerar respostas automáticas de provas, listas ou trabalhos sem esforço intelectual compromete diretamente a formação profissional.
+  \end{alertblock}
+
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Prejuízos Acadêmicos:}
+      \begin{itemize}
+        \item \textbf{Atrofia do Raciocínio Lógico:} O cérebro consolida aprendizado no atrito com problemas difíceis; a terceirização elimina esse processo.
+        \item \textbf{Falsa Sensação de Competência:} Ter a resposta na tela não significa compreender os conceitos.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Realidade do Mercado:}
+      \begin{itemize}
+        \item Nenhuma organização busca quem apenas copia e cola comandos de IA.
+        \item O mercado remunera quem sabe \textbf{auditar}, \textbf{depurar} e \textbf{validar criticamente} o que é produzido.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 8: O QUE É ENGENHARIA DE PROMPT?
+% -----------------------------------------------------------------------------
+\begin{frame}{O Que É Engenharia de Prompt?}{A Arte de Guiar a Probabilidade}
+  \begin{itemize}
+    \item \textbf{Engenharia de Prompt} não é mágica: é comunicação técnica estruturada.
+    \item Consiste em desenhar entradas com papéis claros, contextos reais, restrições rígidas e formatos padronizados.
+    \item \textbf{Objetivo:} Reduzir o espaço de busca probabilística do modelo, eliminando respostas genéricas e assegurando precisão técnica.
+  \end{itemize}
+
+  \vspace{0.8em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{tcolorbox}[colback=red!5, colframe=red!70!black, title=Prompt Vago (Sem Engenharia)]
+        Espaço probabilístico aberto $\rightarrow$ respostas superficiais, alucinações e código quebrado.
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{tcolorbox}[colback=green!5, colframe=green!50!black, title=Prompt Estruturado]
+        Espaço probabilístico guiado $\rightarrow$ aderência a regras, precisão sintática e código funcional.
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 9: O PROBLEMA REAL A RESOLVER
+% -----------------------------------------------------------------------------
+\begin{frame}{O Problema Real a Resolver}{Do Censo ao Carrossel no Instagram}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \begin{tcolorbox}[colback=white, colframe=UspBlue, title=A Missão Prática]
+        \begin{itemize}
+          \item \textbf{Dados:} Censo Demográfico 2022 (IBGE) - Microdados de rendimento domiciliar.
+          \item \textbf{Escopo:} 24 Municípios da Região Metropolitana de Piracicaba (RMP).
+          \item \textbf{Objetivo:} Carrossel para Instagram desmistificando a ideia de que a riqueza está concentrada apenas no município-polo.
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \imagebox{rpm.png}{\linewidth}{0.65\textheight}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 10: O PROMPT INICIAL INGÊNUO
+% -----------------------------------------------------------------------------
+\begin{frame}{O Prompt Inicial Ingênuo}{Como a Maioria Tenta Começar (e Falha)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{O Comando Vago:}
+      \begin{tcolorbox}[colback=white, colframe=AlertRed]
+        \texttt{"Monte um mapa mostrando a renda dos municípios para fazer divulgação nas redes sociais."}
+      \end{tcolorbox}
+      \textbf{Resultado Obtido:}
+      \begin{itemize}
+        \item Código genérico com dados fictícios.
+        \item Nenhuma variável real do Censo 2022.
+        \item Visualização inadequada para o Instagram.
+        \item \textbf{Alucinação total} da IA.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \imagebox{resposta_erra_caht_gpt.png}{\linewidth}{0.65\textheight}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 11: A VIRADA: DECOMPOSIÇÃO DE PROBLEMAS
+% -----------------------------------------------------------------------------
+\begin{frame}{A Virada: Dando um Passo Atrás}{Decomposição de Problemas na Prática}
+  \begin{center}
+    \Large \textbf{\color{UspBlue}Dividir para Conquistar: Decomposição em 3 Etapas}
+  \end{center}
+  \vspace{0.4em}
+  Em vez de exigir que a IA adivinhe a solução inteira de uma vez, a demanda foi dividida em três fases estruturadas:
+
+  \vspace{0.6em}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[colback=white, colframe=UspBlue, title=1. Storytelling]
+        Qual narrativa os dados devem comunicar? Definição do roteiro de engajamento em 6 passos.
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[colback=white, colframe=UspGoldDark, title=2. Base de Dados]
+        Quais tabelas e códigos de variáveis oficiais do IBGE contêm a renda real?
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[colback=white, colframe=UspBlue, title=3. Código em R]
+        Construção modular das funções analíticas e refinamento estético no Quarto (\texttt{.qmd}).
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 12: ETAPA 1 - ROTEIRO DE STORYTELLING (Prompt das 3 ideias inserido)
+% -----------------------------------------------------------------------------
+\begin{frame}{Etapa 1: Roteiro e Storytelling}{Pedir 3 Ideias à IA e Avaliar Criticamente}
+  \textbf{O Prompt Inserido na IA para Geração de Ideias:}
+  \begin{tcolorbox}[colback=white, colframe=UspBlue]
+    \small
+    \texttt{"Atue como divulgador científico de dados. Com base na liberação do Censo 2022 sobre rendimento domiciliar na Região Metropolitana de Piracicaba (RMP), proponha \textbf{3 ideias diferentes de roteiro} para um carrossel no Instagram focado em engajamento regional e quebra de senso comum."}
+  \end{tcolorbox}
+
+  \vspace{0.3em}
+  \textbf{Avaliação Crítica e Seleção da Abordagem em 6 Passos:}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}
+        \item \textbf{A Quebra de Paradigma:} Onde realmente está a riqueza?
+        \item \textbf{O Ranking de Proporção:} Estâncias superando centros em \%.
+        \item \textbf{A Velocidade da Mudança:} Comparativo 2010 vs. 2022.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}
+        \setcounter{enumi}{3}
+        \item \textbf{O Contraste Estrutural:} Volume absoluto vs. Densidade relativa.
+        \item \textbf{A Desigualdade Interna:} A ilusão da Média vs. a Mediana.
+        \item \textbf{Novo Mercado Regional:} Visão econômica integrada.
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 13: ETAPA 2 - ENTENDER A BASE DE DADOS (Legenda V06004 & Sem notas de rodapé)
+% -----------------------------------------------------------------------------
+\begin{frame}{Etapa 2: Entendendo a Base de Dados}{Consultar a Documentação Técnica Evita Alucinações}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \textbf{Por Que a IA Alucina Sem Contexto de Dados?}
+      \begin{itemize}
+        \item Se o prompt pede apenas \textit{``coluna de renda''}, a IA inventa termos plausíveis como \texttt{renda\_media}.
+        \item Os dados do IBGE seguem nomenclatura estrita.
+      \end{itemize}
+
+      \vspace{0.4em}
+      \begin{block}{Estrutura Oficial Identificada na Documentação}
+        \begin{itemize}
+          \item \textbf{Pacote R \texttt{censobr}:} Tabela \texttt{ResponsavelRenda}.
+          \item \textbf{Variável \texttt{V06004} (Legenda Oficial IBGE):} \\
+          \textit{Valor do rendimento nominal mensal médio das pessoas responsáveis pelo domicílio}.
+          \item \textbf{Variável \texttt{V06005}:} Variância do rendimento.
+          \item \textbf{Pacote R \texttt{geobr}:} Função \texttt{read\_neighborhood()} (malhas vetoriais de bairros de 2022).
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{tcolorbox}[colback=white, colframe=UspGoldDark, title=Regra de Ouro]
+        \small
+        \textbf{A IA precisa do fato concreto:} \\
+        Pesquisar o dicionário oficial primeiro e injetar as variáveis exatas no prompt economiza horas de depuração e assegura o rigor estatístico.
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 14: ESTRUTURA BÁSICA DE UM PROMPT
+% -----------------------------------------------------------------------------
+\begin{frame}{Estrutura Básica de um Prompt de Alta Precisão}{O Framework Didático}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Os 4 Pilares Fundamentais:}
+      \begin{itemize}
+        \item \textbf{[Papel]:} Quem o modelo incorpora (especialista).
+        \item \textbf{[Contexto]:} Cenário e restrições reais.
+        \item \textbf{[Instrução]:} Ação direta e regras passo a passo.
+        \item \textbf{[Formato]:} Estrutura exata da resposta esperada.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{tcolorbox}[colback=white, colframe=UspBlue, title=Exemplo Didático Cotidiano]
+        \footnotesize
+        \textbf{[Papel]:} Mentor de marketing digital para pequenos negócios. \\
+        \textbf{[Contexto]:} Confeitaria artesanal querendo vender mais bolos no Instagram. \\
+        \textbf{[Instrução]:} Crie um plano de conteúdo semanal. \\
+        \textbf{[Formato]:} Tabela com colunas: Dia da Semana, Tipo de Post, Ideia de Legenda e Chamada para Ação (CTA).
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 15: O PROMPT APLICADO AO NOSSO CÓDIGO EM R
+% -----------------------------------------------------------------------------
+\begin{frame}{O Prompt Aplicado ao Nosso Código em R}{O Comando que Gerou a Base do Notebook}
+  \begin{tcolorbox}[colback=white, colframe=UspBlue, width=\linewidth]
+    \footnotesize
+    \textbf{[Papel]:} Você é um cientista de dados especialista no Censo Brasileiro 2022 e na linguagem R (\texttt{tidyverse}, dados espaciais com \texttt{sf} e \texttt{ggplot2}). \\[0.3em]
+    \textbf{[Contexto]:} Apresentaremos análises para um carrossel no Instagram da Região Metropolitana de Piracicaba (RMP), com foco na renda dos bairros. \\[0.3em]
+    \textbf{[Instrução]:} Crie duas funções modulares:
+    \begin{enumerate}
+      \item \texttt{processar\_dados\_renda\_censo()}: extrai a variável \textbf{\texttt{V06004}} via \texttt{censobr::read\_tracts(dataset="ResponsavelRenda")}, agrupa por bairro e ordena por média.
+      \item \texttt{gerar\_e\_salvar\_mapa\_bairros()}: lê a malha via \texttt{geobr}, destaca o Top bairros, calcula centroides na superfície (\texttt{st\_point\_on\_surface}) e projeta rótulos externos com setas sem sobreposição.
+    \end{enumerate}
+    \textbf{[Formato]:} Script em R pronto para Quarto Document (\texttt{.qmd}), comentado e utilizando a paleta USP (Azul \#003366 e Ouro \#FFC72C).
+  \end{tcolorbox}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 16: A METÁFORA DO CHEF: TOMADA DE DECISÃO E ORQUESTRAÇÃO
+% -----------------------------------------------------------------------------
+\begin{frame}{A Metáfora do Chef de Cozinha}{A Intervenção Humana: Tomada de Decisão, Criatividade e Orquestração}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \textbf{Onde Entrou o Toque Humano?}
+      \begin{itemize}
+        \item \textbf{Tomada de Decisão:} Definição de quais cidades analisar e validação se as médias de renda condiziam com a realidade local.
+        \item \textbf{Parte Criativa:} Escolha da paleta institucional (Azul USP e Dourado) e diagramação dos textos pensada para a leitura rápida no celular.
+        \item \textbf{Orquestração Técnica:} Ajuste da geometria dos bairros e posicionamento das setas para que nenhuma etiqueta tampasse o mapa.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{tcolorbox}[colback=white, colframe=UspGoldDark, title=A Analogia da Cozinha]
+        \small
+        \textbf{A IA é o assistente que pica os legumes e prepara a base.} \\[0.3em]
+        O programador é o \textbf{Chef}: decide o cardápio, avalia o ponto, corrige o tempero e garante a excelência da entrega.
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 17: O RESULTADO FINAL: MAPAS E CARDS DO CARROSSEL
+% -----------------------------------------------------------------------------
+\begin{frame}{O Resultado Final}{Do Código no Notebook à Arte Publicada}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \imagebox{slide1_usp.png}{\linewidth}{0.62\textheight}
+      \centering \scriptsize \textbf{Card 1: Abertura / Gancho}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \imagebox{Piracicaba_2022_top5.png}{\linewidth}{0.62\textheight}
+      \centering \scriptsize \textbf{Mapa: Top Bairros Piracicaba}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \imagebox{slide2_usp.png}{\linewidth}{0.62\textheight}
+      \centering \scriptsize \textbf{Card 2: Ranking de Proporção}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.4em}
+  \begin{center}
+    \footnotesize Código completo documentado no notebook: \texttt{./roteiro\_carrossel\_rmp\_renda.qmd}
+  \end{center}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 18: CONCLUSÃO & RECOMENDAÇÃO DE ESTUDOS
+% -----------------------------------------------------------------------------
+\begin{frame}{Conclusão e Recomendações}{Para Onde Ir Agora?}
+  \begin{itemize}
+    \item A Engenharia de Prompt não substitui os fundamentos da computação: ela exige senso crítico apurado.
+    \item O segredo está em \textbf{decompor problemas}, \textbf{ler documentações técnicas} e \textbf{validar criticamente}.
+  \end{itemize}
+
+  \vspace{0.8em}
+  \begin{block}{Sugestão de Curso Especializado}
+    \textbf{Engenharia Avançada de Prompts para Todos} \\
+    \textit{Prof. Dr. Jules White (Universidade Vanderbilt / Parceria USP / Coursera)} \\
+    \url{https://www.coursera.org/organizations/c4c-universidade-de-sao-paulo-br/learn/advanced-prompt-engineering-for-everyone}
+  \end{block}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 19: REFERÊNCIAS ACADÊMICAS
+% -----------------------------------------------------------------------------
+\begin{frame}{Referências Acadêmicas e Metodológicas}{Rigor Científico na Ciência de Dados}
+  \small
+  \begin{itemize}
+    \item \textbf{WHITE, Jules et al.} \textit{A Prompt Pattern Catalog to Enhance Prompt Engineering with ChatGPT}. arXiv:2302.11382, 2023.
+    \item \textbf{VASWANI, Ashish et al.} \textit{Attention Is All You Need}. Advances in Neural Information Processing Systems (NeurIPS), 2017.
+    \item \textbf{JI, Ziwei et al.} \textit{Survey of Hallucination in Natural Language Generation}. ACM Computing Surveys, 2023.
+    \item \textbf{PEREIRA, Rafael H. M. et al.} \textit{censobr \& geobr: Spatial and Census Data in R}. IPEA, 2024.
+    \item \textbf{IBGE.} \textit{Censo Demográfico 2022: Microdados e Agregados por Setor Censitário}. Rio de Janeiro: IBGE, 2024.
+  \end{itemize}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% SLIDE 20: AGRADECIMENTOS
+% -----------------------------------------------------------------------------
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[UspBlue] (current page.north west) rectangle (current page.south east);
+  \end{tikzpicture}
+  \vspace{2.2cm}
+  \begin{center}
+    \Huge \textbf{\color{white}Muito Obrigado!} \\[0.8em]
+    \Large \textbf{\color{UspGold}Oscar Da Silva Rodrigues} \\[0.5em]
+    \normalsize \color{white}
+    Observatório Econômico da Região Metropolitana de Piracicaba (RMP) \\
+    Notebook do Projeto: \texttt{roteiro\_carrossel\_rmp\_renda.qmd}
+  \end{center}
+\end{frame}
+
+\end{document}
