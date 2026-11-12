@@ -21,7 +21,7 @@
 \usepackage{hyperref}
 
 % Diretórios de busca de imagens (permite compilar na raiz ou na pasta apresentacao)
-\graphicspath{{./}{imagens/}{../imagens/}{graficos_top5/}{../graficos_top5/}{apresentacao/}}
+\graphicspath{{./}{imagens/}{../imagens/}{slides/Piracicaba/}{../slides/Piracicaba/}{graficos_top5/}{../graficos_top5/}{apresentacao/}}
 
 % Paleta de Cores Institucional (Padrão USP / Projeto RMP)
 \definecolor{UspBlue}{HTML}{003366}
@@ -87,11 +87,11 @@
       \IfFileExists{../imagens/#1}{%
         \begin{center}\includegraphics[width=#2,height=#3,keepaspectratio]{../imagens/#1}\end{center}%
       }{%
-        \IfFileExists{graficos_top5/#1}{%
-          \begin{center}\includegraphics[width=#2,height=#3,keepaspectratio]{graficos_top5/#1}\end{center}%
+        \IfFileExists{slides/Piracicaba/#1}{%
+          \begin{center}\includegraphics[width=#2,height=#3,keepaspectratio]{slides/Piracicaba/#1}\end{center}%
         }{%
-          \IfFileExists{../graficos_top5/#1}{%
-            \begin{center}\includegraphics[width=#2,height=#3,keepaspectratio]{../graficos_top5/#1}\end{center}%
+          \IfFileExists{../slides/Piracicaba/#1}{%
+            \begin{center}\includegraphics[width=#2,height=#3,keepaspectratio]{../slides/Piracicaba/#1}\end{center}%
           }{%
             \begin{tcolorbox}[colback=white, colframe=UspBlue!80, arc=2mm, boxrule=0.8pt, center, halign=center]
               \small \textbf{\color{UspBlue} [Imagem: \detokenize{#1}]}
@@ -508,7 +508,7 @@
       \centering \scriptsize \textbf{Card 1: Abertura / Gancho}
     \end{column}
     \begin{column}{0.32\textwidth}
-      \imagebox{Piracicaba_2022_top5.png}{\linewidth}{0.62\textheight}
+      \imagebox{slide_5_mapa.png}{\linewidth}{0.62\textheight}
       \centering \scriptsize \textbf{Mapa: Top Bairros Piracicaba}
     \end{column}
     \begin{column}{0.32\textwidth}

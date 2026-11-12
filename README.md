@@ -45,14 +45,34 @@ flowchart LR
     C --> D["3. Prompt Estruturado e Código em R"]
 ```
 
-### Etapa 1: Criação do Prompt de Storytelling e Recorte Editorial
-Antes da escrita do código em R, foi elaborado um **prompt específico para a criação do storytelling** com o objetivo de definir a narrativa visual de divulgação científica para a RMP, fundamentado nos princípios de comunicação visual com dados de **Knaflic (2015)** e no padrão *Persona* catalogado por **White et al. (2023)**:
+### Etapa 1: Criação do Prompt de Storytelling 
+
+**Prompt utilizado** (aplicando o padrão *Persona* de **White et al., 2023** e a abordagem de narrativa orientada a dados de **Knaflic, 2015**):
 
 ```text
-Atue como divulgador científico de dados. Com base na liberação do Censo 2022 sobre rendimento domiciliar na Região Metropolitana de Piracicaba (RMP), proponha 3 ideias diferentes de roteiro para um carrossel no Instagram focado em engajamento regional e quebra de senso comum.
+Atue como um criador de conteúdo viral. Crie 3 roteiros de carrossel para o Instagram (5 slides cada) sobre a renda dos bairros de [NOME DA CIDADE] segundo o Censo 2022 do IBGE.
 ```
 
-A partir das propostas geradas, selecionou-se uma sequência comparativa sobre a distribuição de renda municipal e intraurbana por bairros na RMP para orientar a etapa de extração e visualização.
+**Saída obtida (Ideia 1 selecionada como referência):**
+
+```text
+Ideia 1: O Ranking da Riqueza (Foco: Destronar os bairros tradicionais)
+
+O Senso Comum a ser quebrado: Todo piracicabano acha que o dinheiro velho do Cidade Jardim, Nova Piracicaba ou São Dimas ainda domina o topo da pirâmide.
+A Ciência de Dados por trás: Os dados por setor censitário mostram que a riqueza migrou para os grandes condomínios fechados afastados (como Reserva Jequitibá, Monte Alegre, Terras de Piracicaba, etc.).
+
+- Slide 1 (Capa - O Clickbait): "Qual o bairro MAIS RICO de Piracicaba segundo o Censo? (Spoiler: Não é o Cidade Jardim nem a Nova Piracicaba) 💸👀" (Visual: Foto aérea de Piracicaba dividida ao meio: de um lado mansões antigas com um ❌, do outro um ponto de interrogação gigante brilhando).
+- Slide 2 (A Isca): "O IBGE liberou os dados secretos de renda do Censo 2022 quarteirão por quarteirão. E se você acha que os bairros tradicionais do centro expandido ainda mandam no dinheiro da cidade, você parou em 2010."
+- Slide 3 (A Revelação / Quebra de Senso Comum): "A riqueza se escondeu atrás dos muros! Quando olhamos os setores censitários (as 'micro-regiões' do IBGE), o topo absoluto da renda média mensal domiciliar de Piracicaba disparou nas regiões de condomínios fechados como [Inserir top 3 regiões do Censo: ex: eixo Sul/Saída pra SP / Monte Alegre / Ondas]."
+- Slide 4 (O Top 5 Oficial): "O Ranking do Bolso Cheio em Pira (Renda Média por Casa):
+  🥇 1º Região do [Bairro/Setor 1] - R$ [X] mil
+  🥈 2º Região do [Bairro/Setor 2] - R$ [X] mil
+  🥉 3º Região do [Bairro/Setor 3] - R$ [X] mil
+  4º [Bairro 4] / 5º [Bairro 5] *(Nota: A média da cidade inteira é só R$ [Y]!)*"
+- Slide 5 (CTA de Engajamento): "Conhece alguém que mora nesses bairros? 👇 Marca esse amigo aqui nos comentários porque hoje é ele quem vai pagar o lanche! (E comenta qual a próxima cidade da região você quer ver: Limeira, Rio Claro ou Santa Bárbara?)"
+```
+
+A partir dessa saída, orientou-se a etapa de extração e visualização para identificar nos microdados oficiais quais bairros realmente lideram o ranking de rendimento médio nos municípios da RMP.
 
 ### Etapa 2: Levantamento do Dicionário Oficial e Documentação
 Antes de solicitar o código em R ao modelo, consultou-se o dicionário oficial do Censo 2022 diretamente pela função de dicionário do pacote [`censobr`](https://github.com/ipeaGIT/censobr)[^8] e a documentação do [`geobr`](https://github.com/ipeaGIT/geobr)[^9] (**Pereira et al., 2024**), evitando nomes inventados de colunas (**alucinação**[^5]):
@@ -99,25 +119,25 @@ explicando cada bloco e configurado para salvar as imagens em 300 DPI na pasta '
 #### Ajustes realizados após a geração inicial:
 * **Filtro de cobertura espacial:** Dos 24 municípios da RMP, apenas 4 possuem malha oficial de bairros disponível no `geobr` para 2022 (**Anhembi**, **Piracicaba**, **Rio Claro** e **Santa Gertrudes**), sendo filtrados dinamicamente via `name_muni %in% rpm`.
 * **Tratamento de nulos e seleção:** Conversão explícita de tipos numéricos (`V06004`, `V06005`, `code_neighborhood`), fallback para `name_subdistrict` quando ausente e seleção dos 4 bairros de maior rendimento médio por município (`slice_head(n = 4)`).
-* **Layout e exportação:** Posicionamento lateral dos rótulos ordenado por latitude (`Y`), aplicação da paleta institucional (`#003366`, `#C59B27`, `#EBF0F5`) e exportação em `8x8` polegadas a `300 DPI` em [`graficos_top5/`](graficos_top5/).
+* **Layout, carrossel e exportação:** Posicionamento lateral dos rótulos ordenado por latitude (`Y`), aplicação da paleta institucional (`#003366`, `#C59B27`, `#EBF0F5`) e exportação dos mapas em `300 DPI` (`slide_5_mapa.png`) junto aos cards do carrossel (gerados por `gerar_e_salvar_carrossel_cidade()`) em `slides/<nome_da_cidade>/` ([`slides/`](slides/)).
 
 ---
 
 ## 4. Resultados Obtidos
 
-O pipeline implementado em [`roteiro_carrossel_rmp_renda.qmd`](roteiro_carrossel_rmp_renda.qmd) processou os microdados do Censo 2022 e gerou automaticamente os mapas dos bairros de maior rendimento médio nominal mensal para os municípios da RMP com malha de bairros no `geobr`:
+O pipeline implementado em [`roteiro_carrossel_rmp_renda.qmd`](roteiro_carrossel_rmp_renda.qmd) processou os microdados do Censo 2022 e gerou automaticamente, em `slides/<nome_da_cidade>/`, os 6 slides do carrossel de cada município (`slide_1_capa.png` a `slide_4_ranking.png`, o mapa dos bairros de maior rendimento médio nominal mensal em `slide_5_mapa.png` e o CTA em `slide_6_cta.png`):
 
-### Piracicaba
-![Mapa Top Bairros Piracicaba](graficos_top5/Piracicaba_2022_top5.png)
+### Piracicaba ([`slides/Piracicaba/`](slides/Piracicaba/))
+![Mapa Top Bairros Piracicaba](slides/Piracicaba/slide_5_mapa.png)
 
-### Rio Claro
-![Mapa Top Bairros Rio Claro](graficos_top5/Rio_Claro_2022_top5.png)
+### Rio Claro ([`slides/Rio_Claro/`](slides/Rio_Claro/))
+![Mapa Top Bairros Rio Claro](slides/Rio_Claro/slide_5_mapa.png)
 
-### Santa Gertrudes
-![Mapa Top Bairros Santa Gertrudes](graficos_top5/Santa_Gertrudes_2022_top5.png)
+### Santa Gertrudes ([`slides/Santa_Gertrudes/`](slides/Santa_Gertrudes/))
+![Mapa Top Bairros Santa Gertrudes](slides/Santa_Gertrudes/slide_5_mapa.png)
 
-### Anhembi
-![Mapa Top Bairros Anhembi](graficos_top5/Anhembi_2022_top5.png)
+### Anhembi ([`slides/Anhembi/`](slides/Anhembi/))
+![Mapa Top Bairros Anhembi](slides/Anhembi/slide_5_mapa.png)
 
 ---
 
@@ -135,7 +155,11 @@ O pipeline implementado em [`roteiro_carrossel_rmp_renda.qmd`](roteiro_carrossel
 Mapeamento-Socioecon-mico-da-Regi-o-Metropolitana-de-Piracicaba-Censo-2022-em-R/
 ├── README.md
 ├── roteiro_carrossel_rmp_renda.qmd     # Pipeline completo em R / Quarto
-├── graficos_top5/                      # Mapas gerados em 300 DPI (Piracicaba, Rio Claro, Santa Gertrudes, Anhembi)
+├── slides/                             # 6 slides por município (cards + mapa slide_5_mapa.png em 300 DPI)
+│   ├── Anhembi/
+│   ├── Piracicaba/
+│   ├── Rio_Claro/
+│   └── Santa_Gertrudes/
 ├── imagens/                            # Figuras auxiliares (mapa da RMP e resposta de linha de base)
 └── apresentacao/                       # Slides em LaTeX Beamer (.tex/.pdf) e roteiro complementar
 ```

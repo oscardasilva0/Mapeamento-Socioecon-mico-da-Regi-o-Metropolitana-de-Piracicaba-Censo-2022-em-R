@@ -204,7 +204,7 @@ A execução do pipeline no notebook [`roteiro_carrossel_rmp_renda.qmd`](../rote
 ![Slide 1 - Capa do Carrossel](../imagens/slide1_usp.png)
 
 ### Mapa de Renda dos Bairros (Piracicaba)
-![Mapa Top Bairros Piracicaba](../graficos_top5/Piracicaba_2022_top5.png)
+![Mapa Top Bairros Piracicaba](../slides/Piracicaba/slide_5_mapa.png)
 
 ### Card 2: Ranking de Proporção Relativa
 ![Slide 2 - Gráfico de Proporção](../imagens/slide2_usp.png)
