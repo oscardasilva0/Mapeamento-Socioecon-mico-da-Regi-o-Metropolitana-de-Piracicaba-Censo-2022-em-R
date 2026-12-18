@@ -70,7 +70,6 @@ library(grid)
 rpm <- list(
   "Águas de São Pedro",
   "Analândia",
-  "Anhembi",
   "Araras",
   "Capivari",
   "Charqueada",
@@ -84,14 +83,15 @@ rpm <- list(
   "Limeira",
   "Mombuca",
   "Piracicaba",
+  "Pirassununga",
   "Rafard",
   "Rio Claro",
   "Rio das Pedras",
   "Saltinho",
+  "Santa Cruz da Conceição",
   "Santa Gertrudes",
   "Santa Maria da Serra",
-  "São Pedro",
-  "Torrinha"
+  "São Pedro"
 )
 
 ano <- 2022
@@ -900,4 +900,377 @@ for (i in 1:nrow(cidades_disponiveis)) {
 }
 ```
 
+
+
+```{r}
+print(municipios_com_bairros |> select(name_muni) |> group_by(name_muni))
+```
+
+## Cruzamento com Base Externa (CNEFE 2022 + Setores Censitários)
+
+Para municípios da RMP sem malha oficial de bairros no `geobr` (como **Limeira**), o código abaixo cruza os setores censitários do Censo 2022 (`censobr::read_tracts()` e `geobr::read_census_tract()`) com a base externa oficial de endereços do IBGE (**CNEFE 2022**), identificando a localidade/bairro predominante (`DSC_LOCALIDADE`) de cada setor censitário.
+
+```{r}
+#' Processa dados de renda do Censo cruzando setores censitários com o CNEFE 2022 (base externa IBGE)
+#'
+#' @param codigo_muni Código IBGE de 7 dígitos do município (ex.: 3526902 para Limeira)
+#' @param nome_cidade Nome do município (ex.: "Limeira")
+#' @param ano Ano de referência do Censo (padrão: 2022)
+#' @param uf_codigo Código IBGE da UF (padrão: "35" para SP)
+#' @param uf_sigla Sigla da UF (padrão: "SP")
+#' @return Lista com `dados_agrupados` (compatível com o carrossel) e `setor_localidade`
+processar_dados_renda_cnefe <- function(
+  codigo_muni,
+  nome_cidade,
+  ano = 2022,
+  uf_codigo = "35",
+  uf_sigla = "SP"
+) {
+  # 1. Monta a URL oficial do arquivo CNEFE 2022 do IBGE para o município
+  nome_arquivo_cnefe <- iconv(
+    toupper(nome_cidade),
+    from = "UTF-8",
+    to = "ASCII//TRANSLIT"
+  )
+  nome_arquivo_cnefe <- gsub("[^A-Z0-9]+", "_", nome_arquivo_cnefe)
+  nome_arquivo_cnefe <- gsub("^_|_$", "", nome_arquivo_cnefe)
+
+  url_cnefe <- paste0(
+    "https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/",
+    "Censo_Demografico_",
+    ano,
+    "/Arquivos_CNEFE/CSV/Municipio/",
+    uf_codigo,
+    "_",
+    uf_sigla,
+    "/",
+    codigo_muni,
+    "_",
+    nome_arquivo_cnefe,
+    ".zip"
+  )
+
+  pasta_cache <- file.path(tempdir(), "cnefe_cache")
+  if (!dir.exists(pasta_cache)) {
+    dir.create(pasta_cache, recursive = TRUE)
+  }
+
+  zip_local <- file.path(
+    pasta_cache,
+    paste0(codigo_muni, "_", nome_arquivo_cnefe, ".zip")
+  )
+  if (!file.exists(zip_local)) {
+    download.file(url_cnefe, zip_local, mode = "wb", quiet = TRUE)
+  }
+
+  arquivos_csv <- unzip(zip_local, exdir = pasta_cache)
+  cnefe <- read.csv2(
+    arquivos_csv[1],
+    colClasses = "character",
+    encoding = "UTF-8"
+  )
+
+  # 2. Define a localidade/bairro predominante em cada setor censitário (15 dígitos)
+  setor_localidade <- cnefe |>
+    mutate(
+      code_tract = substr(trimws(COD_SETOR), 1, 15),
+      localidade = tools::toTitleCase(tolower(trimws(DSC_LOCALIDADE))),
+      localidade = gsub(
+        "\\b(Da|De|Do|Das|Dos|E)\\b",
+        "\\L\\1",
+        localidade,
+        perl = TRUE
+      )
+    ) |>
+    filter(!is.na(localidade) & localidade != "") |>
+    count(code_tract, localidade, sort = TRUE) |>
+    group_by(code_tract) |>
+    slice_head(n = 1) |>
+    ungroup() |>
+    select(code_tract, localidade)
+
+  # 3. Cruza os setores censitários do CNEFE com os rendimentos do Censo (censobr)
+  dados_agrupados <- censobr::read_tracts(
+    year = ano,
+    dataset = "ResponsavelRenda"
+  ) |>
+    filter(code_muni == !!as.numeric(codigo_muni)) |>
+    collect() |>
+    mutate(
+      code_tract = as.character(code_tract),
+      V06004 = as.numeric(V06004),
+      V06005 = as.numeric(V06005)
+    ) |>
+    inner_join(setor_localidade, by = "code_tract") |>
+    group_by(localidade) |>
+    summarise(
+      media_V06004 = mean(V06004, na.rm = TRUE),
+      media_desvio_padrao = mean(sqrt(V06005), na.rm = TRUE),
+      .groups = "drop"
+    ) |>
+    mutate(
+      media_V06004 = coalesce(media_V06004, 0),
+      media_desvio_padrao = coalesce(media_desvio_padrao, 0)
+    ) |>
+    filter(!is.na(localidade) & localidade != "" & media_V06004 > 0) |>
+    arrange(desc(media_V06004)) |>
+    select(localidade, media_V06004, media_desvio_padrao)
+
+  return(list(
+    dados_agrupados = dados_agrupados,
+    setor_localidade = setor_localidade
+  ))
+}
+
+#' Gera e salva o mapa das localidades de maior renda média via setores censitários + CNEFE
+#'
+#' @param codigo_muni Código IBGE do município
+#' @param nome_cidade Nome do município
+#' @param dados_cnefe Lista retornada por `processar_dados_renda_cnefe()`
+#' @param ano Ano de referência do mapa e dos dados (padrão: 2022)
+#' @param diretorio_base Pasta raiz onde serão criadas as subpastas por município (padrão: "./slides")
+#' @return Um objeto ggplot com o mapa formatado e salva a imagem em ./slides/<nome_cidade>/slide_5_mapa.png
+gerar_e_salvar_mapa_bairros_cnefe <- function(
+  codigo_muni,
+  nome_cidade,
+  dados_cnefe,
+  ano = 2022,
+  diretorio_base = "./slides"
+) {
+  # 1. Carrega a malha de setores censitários urbanos via geobr e agrupa por localidade do CNEFE
+  setores <- read_census_tract(
+    code_tract = codigo_muni,
+    year = ano,
+    verbose = TRUE
+  )
+
+  if (is.null(setores) || nrow(setores) == 0) {
+    stop("Setores censitários não encontrados ou tabela vazia.")
+  }
+
+  # Mantém a mancha urbana principal (remove núcleos isolados que distorcem o enquadramento)
+  setores_urbanos <- setores |>
+    filter(tolower(zone) == "urbano") |>
+    mutate(code_tract = as.character(code_tract))
+
+  coords_setores <- st_coordinates(st_point_on_surface(setores_urbanos))
+  med_x <- median(coords_setores[, "X"])
+  med_y <- median(coords_setores[, "Y"])
+  iqr_x <- IQR(coords_setores[, "X"])
+  iqr_y <- IQR(coords_setores[, "Y"])
+
+  setores_mancha <- setores_urbanos |>
+    mutate(
+      cx = coords_setores[, "X"],
+      cy = coords_setores[, "Y"]
+    ) |>
+    filter(
+      abs(cx - med_x) <= 2.2 * iqr_x,
+      abs(cy - med_y) <= 2.2 * iqr_y
+    ) |>
+    select(-cx, -cy)
+
+  bairros <- setores_mancha |>
+    left_join(dados_cnefe$setor_localidade, by = "code_tract") |>
+    mutate(localidade = coalesce(localidade, "Sem localidade")) |>
+    group_by(localidade) |>
+    summarise(.groups = "drop") |>
+    st_make_valid()
+
+  # 2. Filtra o Top 4 localidades presentes na malha urbana
+  top5_codigos <- dados_cnefe$dados_agrupados |>
+    filter(localidade %in% bairros$localidade) |>
+    slice_head(n = 4)
+
+  # 3. Une o mapa geral com o Top 4
+  bairros_top5 <- bairros |>
+    inner_join(top5_codigos, by = "localidade") |>
+    mutate(
+      rotulo = paste0(
+        localidade,
+        "\nMédia: ",
+        format(round(media_V06004, 2), big.mark = ".", decimal.mark = ",")
+      )
+    )
+
+  # 4. Calcula o ponto central de cada localidade destacada
+  pontos_top5 <- st_point_on_surface(bairros_top5)
+  centroides_top5 <- pontos_top5 |>
+    cbind(st_coordinates(pontos_top5))
+
+  # 5. Define os limites geográficos (bounding box) para posicionamento externo
+  bbox <- st_bbox(bairros)
+  x_min <- bbox["xmin"]
+  x_max <- bbox["xmax"]
+  y_min <- bbox["ymin"]
+  y_max <- bbox["ymax"]
+  centro_x <- (x_min + x_max) / 2
+
+  # 6. Separa os rótulos entre esquerda e direita e ordena por latitude (Y) para evitar cruzamentos
+  centroides_bordas <- centroides_top5 |>
+    mutate(lado = ifelse(X < centro_x, "esquerda", "direita"))
+
+  esquerda <- centroides_bordas |>
+    filter(lado == "esquerda") |>
+    arrange(desc(Y)) |>
+    mutate(
+      ordem_lado = row_number(),
+      total_lado = n(),
+      x_texto = x_min - (x_max - x_min) * 0.40,
+      y_texto = y_max -
+        (ordem_lado - 0.5) * ((y_max - y_min) / max(total_lado, 1))
+    )
+
+  direita <- centroides_bordas |>
+    filter(lado == "direita") |>
+    arrange(desc(Y)) |>
+    mutate(
+      ordem_lado = row_number(),
+      total_lado = n(),
+      x_texto = x_max + (x_max - x_min) * 0.40,
+      y_texto = y_max -
+        (ordem_lado - 0.5) * ((y_max - y_min) / max(total_lado, 1))
+    )
+
+  borda_textos <- bind_rows(esquerda, direita) |>
+    mutate(
+      rotulo = paste0(
+        localidade,
+        "\nR$ ",
+        format(
+          round(media_V06004, 2),
+          big.mark = ".",
+          decimal.mark = ",",
+          nsmall = 2
+        )
+      ),
+      x_origem = X,
+      y_origem = Y
+    )
+
+  margem_esq <- ifelse(nrow(esquerda) > 0, 0.62, 0.12)
+  margem_dir <- ifelse(nrow(direita) > 0, 0.62, 0.12)
+
+  slug_cidade <- gsub(" ", "_", nome_cidade)
+
+  # 7. Constrói o gráfico final com ggplot2 no mesmo padrão institucional
+  p <- ggplot() +
+    theme_void() +
+    theme(
+      plot.background = element_rect(fill = "#EBF0F5", color = NA),
+      panel.background = element_rect(fill = "#EBF0F5", color = NA),
+      plot.title = element_text(
+        family = "sans",
+        face = "bold",
+        size = 12,
+        color = "#003366",
+        hjust = 0.5,
+        margin = margin(t = 25, b = 6)
+      ),
+      plot.subtitle = element_text(
+        family = "sans",
+        size = 8,
+        color = "#4A607A",
+        hjust = 0.5,
+        margin = margin(b = 20)
+      ),
+      plot.margin = margin(20, 20, 20, 20)
+    ) +
+    geom_sf(
+      data = bairros,
+      fill = "#FFFFFF",
+      color = "#C4D4E0",
+      linewidth = 0.25
+    ) +
+    geom_sf(
+      data = bairros_top5,
+      fill = "#C59B27",
+      color = "#003366",
+      linewidth = 0.6
+    ) +
+    geom_segment(
+      data = borda_textos,
+      aes(x = x_texto, y = y_texto, xend = x_origem, yend = y_origem),
+      color = "#003366",
+      linewidth = 0.6,
+      arrow = arrow(length = unit(0.012, "npc"), type = "closed")
+    ) +
+    geom_label(
+      data = borda_textos,
+      aes(x = x_texto, y = y_texto, label = rotulo),
+      size = 2.5,
+      fontface = "bold",
+      color = "#003366",
+      fill = alpha("#FFFFFF", 0.98),
+      linewidth = 0.3,
+      hjust = 0.5,
+      vjust = 0.5
+    ) +
+    coord_sf(
+      xlim = c(
+        x_min - (x_max - x_min) * margem_esq,
+        x_max + (x_max - x_min) * margem_dir
+      ),
+      ylim = c(y_min - (y_max - y_min) * 0.15, y_max + (y_max - y_min) * 0.15),
+      expand = TRUE,
+      clip = "off"
+    ) +
+    labs(
+      title = paste0(
+        "Quais são os bairros com maior renda média em ",
+        nome_cidade,
+        "?"
+      ),
+      subtitle = paste0(
+        "Mapeamos os ",
+        nrow(bairros_top5),
+        " bairros que lideram o ranking de rendimento médio domiciliar (Censo + CNEFE ",
+        ano,
+        ")"
+      )
+    )
+
+  # 8. Salva automaticamente em ./slides/<nome_cidade>/slide_5_mapa.png
+  diretorio_saida <- file.path(diretorio_base, slug_cidade)
+  if (!dir.exists(diretorio_saida)) {
+    dir.create(diretorio_saida, recursive = TRUE)
+  }
+
+  nome_arquivo <- file.path(diretorio_saida, "slide_5_mapa.png")
+
+  ggsave(
+    filename = nome_arquivo,
+    plot = p,
+    width = 8,
+    height = 8,
+    dpi = 300
+  )
+
+  message("Mapa (CNEFE + setores) salvo com sucesso como: ", nome_arquivo)
+
+  return(p)
+}
+
+# Execução do cruzamento externo para Limeira (código IBGE 3526902)
+codigo_limeira <- 3526902
+nome_limeira <- "Limeira"
+print(paste("Processando (CNEFE + setores):", nome_limeira))
+
+resultado_limeira <- processar_dados_renda_cnefe(
+  codigo_muni = codigo_limeira,
+  nome_cidade = nome_limeira,
+  ano = ano
+)
+gerar_e_salvar_mapa_bairros_cnefe(
+  codigo_muni = codigo_limeira,
+  nome_cidade = nome_limeira,
+  dados_cnefe = resultado_limeira,
+  ano = ano
+)
+gerar_e_salvar_carrossel_cidade(
+  nome_cidade = nome_limeira,
+  dados_agrupados = resultado_limeira$dados_agrupados,
+  ano = ano
+)
+```
 
